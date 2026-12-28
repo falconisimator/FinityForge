@@ -267,7 +267,7 @@ function showLayers(on){
  $('layersMode').setAttribute('aria-pressed',String(on))
  print.setLayers(on)
  $('weak').textContent=(on?stats.layerWeak:stats.weak).toFixed(1)+'%'
- $('radius').textContent=on?'Outside corner radius ≈ '+Number((stats.width/2).toFixed(4))+' mm.':'Original STL geometry.'
+ $('radius').textContent=on?'Outer loop only · Corner radius ≈ '+Number((stats.width/2).toFixed(4))+' mm.':'Original STL geometry.'
  $('notice').textContent=!renderer?'WebGL is required for the heatmap.':on&&stats.empty?stats.empty+' layers lost at this width.':''
  render()
 }

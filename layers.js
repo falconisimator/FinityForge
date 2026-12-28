@@ -35,20 +35,22 @@ export function loops(segments,tolerance){
  return paths
 }
 
-// A round extrusion must fit inside the desired section. First find the
-// feasible centre positions, then sweep the same radius around that region.
+// Inset the solid by one bead radius, then stroke only each island's
+// exterior centreline. The two sides of the stroke are one extrusion.
 export function footprint(paths,width){
  const r=width*S/2,tol=Math.max(1,Math.min(60,r*.019))
  const result=new C.PolyTree()
  if(!paths.length)return result
- const offset=(input,delta,output)=>{
-  const op=new C.ClipperOffset(2,tol)
-  op.AddPaths(input,C.JoinType.jtRound,C.EndType.etClosedPolygon)
-  op.Execute(output,delta)
- }
+ const inset=new C.ClipperOffset(2,tol)
+ inset.AddPaths(paths,C.JoinType.jtRound,C.EndType.etClosedPolygon)
  const centers=[]
- offset(paths,-r,centers)
- if(centers.length)offset(centers,r,result)
+ inset.Execute(centers,-r)
+ const outer=centers.filter(path=>C.Clipper.Orientation(path))
+ if(outer.length){
+  const stroke=new C.ClipperOffset(2,tol)
+  stroke.AddPaths(outer,C.JoinType.jtRound,C.EndType.etClosedLine)
+  stroke.Execute(result,r)
+ }
  return result
 }
 
@@ -129,7 +131,8 @@ export function layerBuilder({width,layer,height,nozzle}){
      v.push(x,y,bottom,angle,shift,x,y,top,angle,shift)
      const u=begin+i*2,w=begin+((i+1)%path.length)*2
      tri.push(u,w,w+1,u,w+1,u+1)
-     if(!previous)continue
+     // Count each loop once, excluding the bead's interior boundary.
+     if(!previous||ring!==node)continue
      const len=Math.hypot(X-x,Y-y),n=Math.ceil(len/(nozzle*.5))
      total+=len
      for(let j=0;j<n;j++){

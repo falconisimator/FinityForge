@@ -20,7 +20,7 @@ Double-sided floors have tapered edges on both faces. Use the orange Flip tile b
 
 Choose **Prepare Print** to put a floor on side 1. Sides 1–4 put the front, right, back or left edge down. F1 places the primary texture on the bed and F2 places the reverse on the bed. The processing panel defaults to a 0.4 mm nozzle and 0.2 mm layers. Use **Edit tile** to return without losing the design.
 
-**Layers** samples horizontal cross sections at the midpoint of each layer and stacks them as solid slices. The final layer can be shorter to match the design height. Each outline is inset by half the extrusion width and expanded by the same radius with round joins. This estimates outside corner rounding and loss of thin features at constant line width. Sharp inside corners can remain. Top caps show the section footprint, not actual infill.
+**Layers** shows one outer loop per island. Each horizontal section is sampled at mid-height and inset by half the extrusion width. The preview sweeps a single round bead along the exterior path, leaving the center open. It omits inner walls, separate hole perimeters, infill and solid skins. The last layer can be shorter to match the design height.
 
 **Model** shows the original geometry. Switch views at the same layer and zoom to compare. Scroll over a corner to zoom in, right-drag to pan and use Reset view to return.
 
