@@ -88,10 +88,13 @@ function button(label,action){
  b.onclick=action
  return b
 }
-export function textureBrowser({register,remove,select}){
+export function textureBrowser({presets,register,remove,select}){
  const dialog=$('textures'),search=$('textureSearch'),status=$('textureStatus'),grid=$('textureGrid')
  const library=new Map()
  let catalog=[],page=0,saved=false,busy=false,controller
+ function updateCount(){
+  $('savedOnly').textContent='Downloaded ('+library.size+')'
+ }
  function add(item){
   library.set(item.key,item)
   register(item,()=>read('pixels',item.key))
@@ -102,7 +105,7 @@ export function textureBrowser({register,remove,select}){
     if(/^(cg|local)-[a-zA-Z0-9-]+$/.test(item.key)&&/^[a-zA-Z0-9 _-]+$/.test(item.title))add(item)
    }
   }catch{status.textContent='Enable browser storage to save textures.'}
-  $('savedOnly').textContent='Saved ('+library.size+')'
+  updateCount()
  }
  function use(item){
   dialog.close()
@@ -153,13 +156,15 @@ export function textureBrowser({register,remove,select}){
   }finally{
    busy=false
    dialog.removeAttribute('aria-busy')
-   $('savedOnly').textContent='Saved ('+library.size+')'
+   updateCount()
   }
  }
  function render(){
   const query=search.value.toLowerCase().trim()
   const terms=query.split(/\s+/)
-  const matches=(saved?[...library.values()]:catalog).filter(item=>{
+  const items=[...library.values()]
+  if(!saved)items.push(...presets,...catalog.filter(item=>!library.has(item.key)))
+  const matches=items.filter(item=>{
    const text=[item.title,item.id,item.tags].join(' ').toLowerCase()
    return terms.every(q=>text.includes(q))
   })
@@ -173,7 +178,7 @@ export function textureBrowser({register,remove,select}){
    const card=document.createElement('article')
    const img=new Image()
    img.alt=''
-   img.src=saved?item.thumbnail:media+item.id+'.webp'
+   img.src=item.thumbnail||media+item.id+'.webp'
    img.onerror=()=>{img.hidden=true}
    const title=document.createElement(item.id?'a':'strong')
    title.textContent=item.title
@@ -183,10 +188,10 @@ export function textureBrowser({register,remove,select}){
     title.title='Open on ambientCG'
    }
    const info=document.createElement('small')
-   info.textContent=item.kind==='Color'?'Estimated from color':item.id?'Displacement':'Local image'
-   const apply=button(existing?'Use saved':'Download & use',()=>existing?use(existing):save(item))
+   info.textContent=item.preset?'Built in':existing?'Downloaded':item.kind==='Color'?'Estimated from color':'Displacement'
+   const apply=button(existing||item.preset?'Use texture':'Download & use',()=>existing||item.preset?use(item):save(item))
    card.append(img,title,info,apply)
-   if(saved){
+   if(existing){
     const tools=document.createElement('div')
     tools.className='row'
     tools.append(button('PNG',()=>exportMap(item).catch(()=>status.textContent='Map unavailable.')),
@@ -196,7 +201,7 @@ export function textureBrowser({register,remove,select}){
        await write(item,null)
        library.delete(item.key)
        remove(item)
-       $('savedOnly').textContent='Saved ('+library.size+')'
+       updateCount()
        render()
       }catch{status.textContent='Could not remove this texture.'}
      }))
@@ -205,10 +210,11 @@ export function textureBrowser({register,remove,select}){
    grid.append(card)
   }
   grid.scrollTop=0
-  $('textureCount').textContent=matches.length?(start+1)+'–'+Math.min(start+pageSize,matches.length)+' of '+matches.length:saved&&!library.size?'No saved textures':'No matches'
+  $('textureCount').textContent=matches.length?(start+1)+'–'+Math.min(start+pageSize,matches.length)+' of '+matches.length:saved&&!library.size?'No downloads':'No matches'
   $('prevTextures').disabled=!page
   $('nextTextures').disabled=start+pageSize>=matches.length
   $('savedOnly').setAttribute('aria-pressed',String(saved))
+  $('allTextures').setAttribute('aria-pressed',String(!saved))
  }
  async function open(){
   dialog.showModal()
@@ -224,13 +230,20 @@ export function textureBrowser({register,remove,select}){
    catalog=rows.map(([id,title,kind,tags])=>({id,title,kind,tags,key:'cg-'+id}))
    if(!busy)status.textContent=''
    render()
-  }catch{status.textContent='Catalog unavailable. Saved textures and image import still work.'}
+  }catch{status.textContent='Catalog unavailable. Downloaded textures and image import still work.'}
  }
  dialog.onclose=()=>controller?.abort()
  $('closeTextures').onclick=()=>dialog.close()
  $('prevTextures').onclick=()=>{page--;render()}
  $('nextTextures').onclick=()=>{page++;render()}
- $('savedOnly').onclick=()=>{saved=!saved;search.value='';page=0;render()}
+ function filter(downloaded){
+  saved=downloaded
+  status.textContent=''
+  page=0
+  render()
+ }
+ $('savedOnly').onclick=()=>filter(true)
+ $('allTextures').onclick=()=>filter(false)
  search.oninput=()=>{page=0;status.textContent='';render()}
  $('importMap').onclick=()=>$('mapFile').click()
  $('mapFile').onchange=()=>{

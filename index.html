@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinityForge · Tile Generator</title>
-<link rel="stylesheet" href="style.css?v=print-actions">
+<link rel="stylesheet" href="style.css?v=texture-nav">
 <link rel="icon" href="logo.svg">
 </head>
 <body>
@@ -135,14 +135,17 @@
  </div>
  <div class="textureBar">
   <input id="textureSearch" type="search" placeholder="Search stone, wood, Rock030…" aria-label="Search textures" autofocus>
-  <button id="savedOnly" aria-pressed="false">Saved</button>
+  <div class="textureFilter" role="group" aria-label="Texture source">
+   <button id="allTextures" aria-pressed="true">All</button>
+   <button id="savedOnly" aria-pressed="false">Downloaded</button>
+  </div>
   <button id="importMap">Import ZIP or image</button>
   <input hidden type="file" id="mapFile" accept=".zip,image/png,image/jpeg,image/webp">
  </div>
  <p id="textureStatus" role="status"></p>
  <div id="textureGrid"></div>
  <div class="row" id="textureFooter"><span id="textureCount"></span><button id="prevTextures">Previous</button><button id="nextTextures">Next</button></div>
- <p class="map-help">Download &amp; use saves a height map in this browser. You can export a PNG from Saved. Imported images stay on this device. Lighter pixels rise higher.</p>
+ <p class="map-help">Downloaded includes your local imports. Export a PNG to keep a backup. Remove deletes the copy in this browser.</p>
 </dialog>
-<script src="site.js?v=structure-seats" defer></script>
+<script src="site.js?v=texture-nav" defer></script>
 </body></html>

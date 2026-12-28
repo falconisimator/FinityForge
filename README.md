@@ -14,9 +14,11 @@ The four [CC0 ambientCG](https://docs.ambientcg.com/license/) displacement maps 
 
 ## Texture library
 
-Open **Search ambientCG** to search the bundled catalog by name, ID or tags. Click a title to visit the source. **Download & use** fetches the selected ambientCG surface preview and stores a 1024 × 1024 grayscale height map in this browser's IndexedDB. Entries marked **Estimated from color** use brightness as an approximation when no displacement map is listed. Atlas and decal maps can contain several motifs or blank regions.
+The sidebar shows three shortcuts ranked by how often you select a texture for either face in this browser. Recent choices win ties. Built-in textures fill unused spots until you make selections. Reloading a tile and adjusting settings do not count as selections.
 
-When a preview is unavailable, download the linked 1K ZIP and choose **Import ZIP or image**. FinityForge extracts the displacement, height or color map locally. Use the same control for other PNG, JPG or WebP height maps. Images are resized to a square and processed on the device. Saved maps appear in the sidebar and reverse face menu. **Saved** can export a height PNG or remove a map. Clearing site data removes local copies. Keep a PNG backup for use in another browser.
+Open **Search ambientCG** to search the full library by name, ID or tags. Click a title to visit the source. **Download & use** fetches the selected ambientCG surface preview and stores a 1024 × 1024 grayscale height map in this browser's IndexedDB. Entries marked **Estimated from color** use brightness as an approximation when no displacement map is listed. Atlas and decal maps can contain several motifs or blank regions.
+
+When a preview is unavailable, download the linked 1K ZIP and choose **Import ZIP or image**. FinityForge extracts the displacement, height or color map locally. Use the same control for other PNG, JPG or WebP height maps. Images are resized to a square and processed on the device. **Downloaded** filters results to local downloads and imports. Use **PNG** to export a height map or **Remove** to delete its local copy and preferences. Built-in presets stay available. Clearing site data removes local copies.
 
 The static index covers materials, atlases and decals with a compatible surface preview. To refresh it, run `python catalog.py` and publish the resulting `catalog.bin`. It uses the [ambientCG assets API](https://docs.ambientcg.com/api/v3/assets/). Thumbnails and selected maps are requested from ambientCG's media hosts. The four original maps remain bundled.
 

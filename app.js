@@ -18,8 +18,20 @@ document.querySelectorAll('button[title]').forEach(el=>el.setAttribute('aria-lab
 const floors={...original,...maps}
 const categories={'Floors':original,'ambientCG':maps,'Structures':{pillar:'Stone pillar',stalagmite:'Stalagmite',ladder:'Ladder',stairs:'Staircase'},'Foundation':{plate:'Baseplate'}}
 const names=Object.assign({},...Object.values(categories))
+const presets=Object.entries(maps).map(([key,title])=>({key,title,id:key,thumbnail:thumbs[key],preset:true}))
+const shortcuts=document.createElement('div')
+shortcuts.id='topTextures'
+shortcuts.setAttribute('role','group')
+shortcuts.setAttribute('aria-label','Most used textures')
+const browse=document.createElement('button')
+browse.id='browse'
+browse.textContent='Search ambientCG'
 for(const [group,list] of Object.entries(categories)){
  $('library').insertAdjacentHTML('beforeend','<h3>'+group+'</h3>')
+ if(list===maps){
+  $('library').append(shortcuts,browse)
+  continue
+ }
  for(const [key,name] of Object.entries(list)){
   const b=document.createElement('button')
   b.dataset.type=key
@@ -28,23 +40,39 @@ for(const [group,list] of Object.entries(categories)){
   $('library').append(b)
  }
 }
-const browse=document.createElement('button')
-browse.id='browse'
-browse.textContent='Search ambientCG'
-const locals=document.createElement('div')
-locals.id='localMaps'
-$('library').querySelector('[data-type="PavingStones049"]').before(browse,locals)
+const thumbnails=new Map(presets.map(item=>[item.key,item.thumbnail]))
+function refreshShortcuts(){
+ const usage=key=>saved['usage-'+key]
+ const top=[...thumbnails.keys()].sort((a,b)=>
+  (usage(b)?.count||0)-(usage(a)?.count||0)||(usage(b)?.last||0)-(usage(a)?.last||0)
+ ).slice(0,3)
+ shortcuts.replaceChildren(...top.map(key=>{
+  const b=document.createElement('button'),img=new Image(),label=document.createElement('span')
+  b.dataset.type=key
+  b.title=label.textContent=names[key]
+  b.setAttribute('aria-current',String(p?.type===key))
+  img.src=thumbnails.get(key);img.alt=''
+  b.append(img,label)
+  b.onclick=()=>chooseTexture(key)
+  return b
+ }))
+}
+function recordUse(key){
+ const id='usage-'+key
+ const count=saved[id]?.count
+ remember(id,{count:(Number.isSafeInteger(count)?count:0)+1,last:Date.now()})
+ refreshShortcuts()
+}
+function chooseTexture(key){
+ recordUse(key)
+ selectType(key)
+}
 const textures=textureBrowser({
- select:selectType,
+ presets,select:chooseTexture,
  register({key,title,thumbnail},loader){
   registerMap(key,title,loader)
   floors[key]=names[key]=title
-  const b=document.createElement('button'),img=new Image()
-  img.src=thumbnail;img.alt=''
-  b.dataset.type=key
-  b.append(img,title)
-  b.onclick=()=>selectType(key)
-  locals.append(b)
+  thumbnails.set(key,thumbnail)
  },
  remove({key}){
   forgetMap(key)
@@ -52,7 +80,9 @@ const textures=textureBrowser({
   delete saved['palette-'+key]
   delete saved['filament-'+key]
   delete floors[key];delete names[key]
-  locals.querySelector('[data-type="'+key+'"]')?.remove()
+  thumbnails.delete(key)
+  delete saved['usage-'+key]
+  refreshShortcuts()
   if(p.type===key||p.back===key)selectType(p.type===key?'cobble':p.type)
   else settings()
  }
@@ -306,6 +336,7 @@ function settings(){
    const key=el.dataset.key
    if(el.tagName==='SELECT')p[key]=el.value
    else p[key]+=Number(el.dataset.step)
+   if(key==='back'&&thumbnails.has(p.back))recordUse(p.back)
    settings();update()
    document.querySelector('[aria-label="'+el.title+'"]')?.focus({preventScroll:true})
   }
@@ -551,6 +582,7 @@ if(saved.model===true&&metric!=='bridge'){
 }
 $('sides').setAttribute('aria-checked',String(saved.single!==true))
 textures.restore().finally(()=>{
+ refreshShortcuts()
  if(!p)selectType(typeof saved.active==='string'&&Object.hasOwn(names,saved.active)?saved.active:'cobble')
 })
 
