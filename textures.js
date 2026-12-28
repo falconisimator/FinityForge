@@ -53,7 +53,7 @@ function button(label,action){
  b.onclick=action
  return b
 }
-export function textureBrowser({presets,register,remove,select}){
+export function textureBrowser({presets,register,remove,select,inUse}){
  const dialog=$('textures'),search=$('textureSearch'),status=$('textureStatus'),grid=$('textureGrid')
  const library=new Map()
  // Share renders across the sidebar and browser. Discard them with the record.
@@ -180,6 +180,7 @@ export function textureBrowser({presets,register,remove,select}){
     tools.className='row'
     tools.append(button('PNG',()=>exportMap(item).catch(()=>status.textContent='Map unavailable.')),
      button('Remove',async()=>{
+      if(inUse(item.key)){status.textContent='Used by a saved tile. Remove that tile from My tiles first.';return}
       if(!confirm('Remove '+item.title+' from this browser?'))return
       try{
        await write(item,null)

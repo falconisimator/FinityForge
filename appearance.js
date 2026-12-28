@@ -56,7 +56,13 @@ export function appearancePanel(textures,redrawMesh){
    if(!signal.aborted)$('paletteStatus').textContent='Texture colors unavailable. Choose colors below.'
   }
  }
- function restore(type){
+ function restore(type,snapshot){
+  if(snapshot){
+   paint.enabled=snapshot.paint.enabled
+   remember('paint',{enabled:paint.enabled})
+   remember('paint-'+type,snapshot.paint)
+   remember('filament-'+type,snapshot.filament===$('defaultFilament').value?undefined:snapshot.filament)
+  }
   activeType=type
   syncFilament()
   const preset=saved['paint-'+activeType]
@@ -86,5 +92,6 @@ export function appearancePanel(textures,redrawMesh){
   suggestColors()
  }
  for(const id of ['base','dry','amount'])$(id).oninput=savePaint
- return {restore,apply:mesh=>paintFloor(mesh,paint,$('tileFilament').value)}
+ const snapshot=()=>({paint:{...paint},filament:$('tileFilament').value})
+ return {restore,snapshot,apply:mesh=>paintFloor(mesh,paint,$('tileFilament').value)}
 }

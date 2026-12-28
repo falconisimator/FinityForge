@@ -13,19 +13,27 @@ scene.add(sun,new T.AmbientLight(0xffffff,1.35))
 const material=new T.MeshStandardMaterial({color:0xbdbdbd,flatShading:true,vertexColors:true,roughness:1})
 let renderer
 export function renderSample(type,frontPixels){
+ const geometry=build({type,width:1,depth:1,seed:1,back:'flat',frontPixels})
+ try{return thumbnail(new T.Mesh(geometry.center(),material))}
+ finally{geometry.dispose()}
+}
+
+// Borrow geometry and material without moving the editor mesh.
+export function thumbnail(source){
  if(!renderer){
   renderer=new T.WebGLRenderer({alpha:true,antialias:true})
   renderer.setSize(200,200,false)
  }
- // Supplying pixels directly leaves the designer's active map cache intact.
- const geometry=build({type,width:1,depth:1,seed:1,back:'flat',frontPixels})
- const mesh=new T.Mesh(geometry.center(),material)
+ const mesh=new T.Mesh(source.geometry,source.material)
+ const box=source.geometry.boundingBox.clone().applyMatrix4(camera.matrixWorldInverse)
+ const size=box.getSize(new T.Vector3())
+ camera.zoom=35/Math.max(size.x,size.y)
+ camera.position.setLength(300)
+ camera.far=700
+ camera.updateProjectionMatrix()
  scene.add(mesh)
  try{
   renderer.render(scene,camera)
-  return renderer.domElement.toDataURL('image/webp',.94)
- }finally{
-  scene.remove(mesh)
-  geometry.dispose()
- }
+  return renderer.domElement.toDataURL('image/webp',.9)
+ }finally{scene.remove(mesh)}
 }

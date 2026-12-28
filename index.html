@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinityForge · Tile Generator</title>
-<link rel="stylesheet" href="style.css?v=b920613c9dbf">
+<link rel="stylesheet" href="style.css?v=835304dc24ec">
 <link rel="icon" href="logo.svg">
 </head>
 <body>
 <header>
- <img src="logo.svg" width="36" alt=""><b>FinityForge</b><span>Tile Generator</span>
+ <img src="logo.svg" width="36" alt=""><b>FinityForge</b><button id="openScene" disabled><i data-i="Grid2x2"></i>Scene builder</button>
  <a href="https://github.com/falconisimator/FinityForge" target="_blank" rel="noopener" title="View on GitHub" aria-label="View on GitHub"><i data-i="Github"></i></a>
  <a id="kofi" href="https://ko-fi.com/finityforge" target="_blank" rel="noopener noreferrer" title="Support FinityForge on Ko-fi" aria-label="Support FinityForge on Ko-fi">
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -43,6 +43,10 @@
 </main>
 <aside id="editor">
  <div class="row"><h2>Settings</h2><button id="reset" title="Reset settings"><i data-i="RotateCcw"></i>Reset</button></div>
+ <div class="row" id="libraryActions">
+  <button id="saveTile" disabled><i data-i="Plus"></i>Save to library</button>
+  <button id="myTiles" disabled>My tiles</button>
+ </div>
  <div id="settings"></div>
  <section id="filament">
   <h3>Filament color</h3>
@@ -147,5 +151,55 @@
  <div class="row" id="textureFooter"><span id="textureCount"></span><button id="prevTextures">Previous</button><button id="nextTextures">Next</button></div>
  <p class="map-help">Downloaded includes your local imports. Export a PNG to keep a backup. Remove deletes the copy in this browser.</p>
 </dialog>
-<script src="site.js?v=0a7f8c7e1934" defer></script>
+<dialog id="saveDialog" aria-labelledby="saveHeading">
+ <form id="tileForm">
+  <h2 id="saveHeading">Save to library</h2>
+  <label>Tile name<input id="tileName" maxlength="60" required autocomplete="off"></label>
+  <p class="map-help">Saves this configuration and its colors in this browser.</p>
+  <p role="status" id="saveMessage"></p>
+  <div class="row"><button type="button" id="cancelTile">Cancel</button><button class="primary">Save tile</button></div>
+ </form>
+</dialog>
+<dialog id="builder" aria-labelledby="sceneTitle">
+ <div class="row sceneHead">
+  <h2 id="sceneTitle">Scene builder</h2>
+  <span id="sceneSaved" role="status"></span>
+  <button id="exitScene">← Generator</button>
+ </div>
+ <div id="sceneBody">
+  <div id="palettePanel">
+   <div class="row"><h2>My tiles</h2><button id="addDesign">+ New tile</button></div>
+   <div id="savedTiles"></div>
+   <p class="map-help" id="emptyLibrary">Start in the generator. Choose a tile, set its size and colors, then select Save to library.</p>
+   <div class="row" id="tileActions"><button id="loadDesign">Open in generator</button><button id="deleteDesign">Delete</button></div>
+  </div>
+  <div id="stage">
+   <div id="boardView"></div>
+   <div id="sceneTools">
+    <button id="topView">Top view</button><button id="resetSceneView">Reset view</button>
+   </div>
+   <div id="sceneHint" role="status"></div>
+  </div>
+  <div id="scenePanel">
+   <h2>Grid</h2>
+   <div class="row" id="boardSize">
+    <label>Width<select id="boardWidth"></select></label>×
+    <label>Depth<select id="boardDepth"></select></label>
+   </div>
+   <p class="map-help" id="boardDimensions"></p>
+   <section>
+    <h3>Placement</h3>
+    <b id="activePiece"></b>
+    <div class="row"><button id="turnPiece">Rotate 90°</button><button id="flipPiece">Flip</button></div>
+    <div class="row"><button id="erasePiece" aria-pressed="false">Erase</button><button id="undoScene">Undo</button></div>
+    <p class="map-help">Click to place. Drag to orbit and scroll to zoom. Baseplates fit beneath tiles.</p>
+   </section>
+   <section>
+    <div class="row"><h2 id="pieceCount">Pieces</h2><button id="clearScene">Clear</button></div>
+    <div id="parts"></div>
+   </section>
+  </div>
+ </div>
+</dialog>
+<script src="site.js?v=5831d9489168" defer></script>
 </body></html>

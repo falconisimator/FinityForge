@@ -6,6 +6,17 @@ A browser-based generator for 3D printable tabletop terrain on a 25.4 mm grid. A
 
 Choose a floor in the library, set the grid size and reverse surface, and use the flip button to inspect both faces. Drag to orbit and scroll to zoom. The preview and STL use the same mesh. Preview shading is not included in the STL.
 
+## My tiles and Scene builder
+
+Choose **Save to library** in Settings and give the configuration a unique name. The library stores the dimensions, surfaces, seed, scale, structural options, paint and filament appearance. Print preferences remain separate. Use **My tiles** to select a saved configuration and **Open in generator** to edit or print it. Save edits under a new name to keep the original.
+
+Open **Scene builder** and choose a saved tile on the left. Click a grid cell to place the lower-left corner of its footprint. Place copies with more clicks. Rotate in quarter turns or flip reversible floors before placing. Top view helps with precise placement. Drag to orbit, right-drag to pan and scroll to zoom.
+
+- The grid starts at 6 × 6 and can be resized from 1 to 12 cells on either axis. Each cell represents 25.4 mm.
+- Baseplates occupy a separate layer under floors and structures. Terrain pieces cannot overlap. The parts list counts whole pieces.
+- Use Erase to remove one piece, Undo to restore a previous edit, or Clear to empty the board. Remove a piece from the scene before deleting its configuration. Saved configurations keep their imported textures in use.
+- One scene autosaves locally. The library and scene belong to this browser and site. Clearing site data removes them. Scene placement is for planning. Export individual pieces from the generator.
+
 ## Surface controls
 
 All ten built-in floor choices work on either face without uploads. Seed (1–99) selects a repeatable pattern. For ambientCG materials, XY scale (0.5×–3×) controls feature size around the same center. Vertical scale (0.25×–2×) changes texture depth on both faces, with a 3 mm limit per face. The 7 mm height and seating lip stay fixed. Seed 1 at 1× reproduces the reference crop on the first cell.

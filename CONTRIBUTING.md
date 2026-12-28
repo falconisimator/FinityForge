@@ -22,6 +22,8 @@ The smoke test uses playwright-core and an installed Chrome. Set CHROME_CHANNEL 
 | --- | --- |
 | index.html, style.css | Controls, accessibility, responsive layout and print actions |
 | app.js | Library and editor events, current design, scene, camera, mode changes and STL download |
+| library.js, layout.js | Named designs, scene controls and storage, then pure grid bounds, footprint and overlap rules |
+| model.js, scene-view.js | Shared mesh creation, then scene camera, picking and per-design resource lifetime |
 | settings.js | Persistent preferences, numeric bounds, defaults and restoration |
 | appearance.js, paint.js | Color controls and async suggestions, then palette and brush calculations on vertex colors |
 | profile.js | Shared floor, baseplate and structure seat dimensions |
@@ -47,6 +49,8 @@ The smoke test uses playwright-core and an installed Chrome. Set CHROME_CHANNEL 
 **Print.** preview.js expands indices into a private Float32 triangle buffer, rotates it and transfers a bed-aligned copy to the worker. The worker emits progress, per-triangle angles and shifts, and the printed layer data. Each printed vertex has five floats in XYZ, angle and shift order. Separate arrays hold indices, cumulative index ends and signed bridge scores. Positive scores measure spans, negative scores measure reach, and an unanchored loop uses a large negative sentinel. The runs array contains per-layer maxima and unanchored counts. Changing limits recolors existing data. Stop old workers on replacement or exit. The layer slider changes only the preview draw range or shader cut.
 
 **Storage.** localStorage key `finityforge.settings.v1` contains active, single, shared floor parameters, parameters by structure or plate, bed preferences per group, print inputs, metric, model and bridge limits. The paint switch and default filament are global. Prefixes `paint-`, `palette-`, `filament-` and `usage-` are keyed by entry. Keep identifiers stable and migrate old settings before writing new formats. IndexedDB `finityforge-textures` version 1 has library and pixels stores keyed by cg-ID or local-UUID. Save and delete both in one transaction. Decoded pixels and preview images do not belong in localStorage. The 3D thumbnail uses a representative 1×1 at seed 1 and default scale. Previously stored height-map thumbnails are only a fallback if rendering fails.
+
+**Scene builder.** localStorage keys \`finityforge.tiles.v1\` and \`finityforge.scene.v1\` hold named snapshots with thumbnails and one grid with placements referencing snapshot IDs. The board origin is lower left. Rotation is clockwise in quarter turns. Derived cell dimensions and layer membership are recomputed on load. Baseplate tops meet the shoulder at seat minus 7 mm in scene coordinates. The scene shares geometry and material per design, disposing them on last removal or close. Saved textures still reference IndexedDB. Guard both primary and reversible back maps against removal. Run test/layout.mjs and the browser smoke test when changing these contracts.
 
 ## Common changes
 

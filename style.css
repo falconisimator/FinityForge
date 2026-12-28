@@ -207,3 +207,66 @@ body.printing .sides{display:none}
  #textureSearch{flex-basis:100%}
  .textureBar button{font-size:12px;padding:8px 6px}
 }
+
+/* Named tile configurations and scene workspace */
+#openScene,#saveTile,#myTiles,#builder button{border:1px solid #dfe2e4;font-size:13px}
+#openScene,#saveTile,#builder #addDesign{background:#fff5ee;color:#aa3909;border-color:#ffc4a5}
+#openScene{margin-left:10px;padding:10px 13px}
+#libraryActions{margin-top:16px;flex-wrap:wrap}
+#libraryActions button{flex:auto;font-size:12px;padding:9px 5px;gap:3px}
+#saveDialog,#builder{border:0;border-radius:16px;color:inherit;padding:22px;box-shadow:0 12px 50px #19263429}
+#saveDialog::backdrop,#builder::backdrop{background:#20293066}
+#saveDialog{width:min(360px,94vw)}
+#tileName{display:block;width:100%;margin-top:8px;font:inherit;border:1px solid #c9cdd0;border-radius:7px;padding:10px}
+#saveMessage,#deleteDesign,#clearScene{color:#ae3c09}
+.primary{background:var(--accent);color:white;padding:10px 16px}
+.primary:hover,#openScene:hover,#saveTile:hover{background:#c94411;color:white}
+#builder{width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border-radius:0;overflow:hidden}
+#builder[open]{display:flex;flex-direction:column}
+.sceneHead{flex:none;padding:13px 22px;border-bottom:1px solid var(--line);gap:18px}
+#sceneSaved{font-size:12px;color:var(--muted);margin-right:auto}
+#sceneBody{min-height:0;flex:1;display:grid;grid-template-columns:260px 1fr 250px}
+#palettePanel,#scenePanel{padding:21px 16px;overflow:auto;overflow-wrap:anywhere}
+#savedTiles{display:grid;gap:8px;margin:17px 0}
+#savedTiles button{text-align:left;justify-content:start;padding:5px;min-width:0}
+#savedTiles img{width:64px;height:64px;object-fit:contain;background:#f6f7f8;border-radius:6px}
+#savedTiles small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+#builder button[aria-pressed=true]{border-color:#f28d5b;color:#ae3c09}
+#builder button:hover{border-color:#ee9168}
+#builder #tileActions button{font-size:12px}
+#stage{min-width:0;position:relative;background:radial-gradient(ellipse at center,#fbfcfc,#e8edee);overflow:hidden}
+#boardView,#boardView canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#sceneTools,#sceneHint{position:absolute;left:50%;transform:translateX(-50%);border-radius:10px;box-shadow:0 2px 8px #1c232710;background:white}
+#sceneTools{bottom:20px;display:flex;gap:6px;padding:5px;white-space:nowrap}
+#sceneHint{top:18px;padding:9px 12px;font-size:13px;pointer-events:none;width:max-content;max-width:95%;text-align:center}
+#boardSize label{flex:1}
+#boardSize select{appearance:auto;padding:0 8px}
+#boardDimensions{margin:0}
+#activePiece,#parts{font-size:13px}
+#scenePanel section .row button{flex:1}
+#scenePanel #clearScene{flex:none}
+#parts b{white-space:nowrap}
+@media(max-width:940px){
+ #openScene{font-size:12px;margin:0;padding:8px}
+ #sceneBody{grid-template-columns:208px 1fr 200px}
+}
+@media(max-width:760px){
+ header{height:auto;flex-wrap:wrap;padding:9px 10px}
+ #openScene{order:6;width:100%}
+ .sceneHead{padding:10px;gap:8px}
+ #sceneSaved{font-size:10px}
+ #sceneBody{display:flex;flex-direction:column;overflow:auto}
+ #stage{min-height:380px;flex:1}
+ #palettePanel,#scenePanel{padding:10px 14px;overflow:visible}
+ #savedTiles{display:flex;overflow:auto;margin:8px 0}
+ #savedTiles button{flex:0 0 165px}
+ #savedTiles img{width:44px;height:44px}
+ #sceneTools{bottom:8px}
+ #sceneHint{top:8px}
+ #scenePanel{display:grid;grid-template-columns:1fr 1.2fr;column-gap:12px}
+ #scenePanel section{margin:0;padding:0;border:0;grid-column:2;grid-row:1/5}
+ #scenePanel section:last-child{grid-column:1;grid-row:4}
+ #scenePanel .row button{font-size:12px;padding:7px 4px}
+ #boardSize label{min-width:0}
+ #boardSize select{padding:2px}
+}

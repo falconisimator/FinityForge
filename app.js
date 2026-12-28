@@ -1,12 +1,13 @@
+import {library} from './library.js'
 import {processingPanel} from './processing.js'
 import {saved,remember,limits,tileSettings} from './settings.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
 import {Printer,Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink} from 'lucide'
-import {maps,prepareMaps,registerMap,forgetMap,floors as original} from './surfaces.js'
-import {pillars,feature} from './structures.js'
-import {build} from './geometry.js'
+import {maps,registerMap,forgetMap,floors as original} from './surfaces.js'
+import {pillars} from './structures.js'
+import {designMesh} from './model.js'
 import {textureBrowser} from './textures.js'
 import thumbs from './thumbs.js'
 import {preview,orient,orientations} from './preview.js'
@@ -74,7 +75,9 @@ function chooseTexture(key){
  recordUse(key)
  selectType(key)
 }
+let collection
 const textures=textureBrowser({
+ inUse:key=>collection?.inUse(key),
  presets,select:chooseTexture,
  register({key,title},loader){
   registerMap(key,title,loader)
@@ -192,7 +195,7 @@ $('sides').onclick=()=>setSingle(!p.single)
 for(const button of document.querySelectorAll('[data-side]')){
  button.onclick=()=>setSingle(button.dataset.side==='0')
 }
-function selectType(type,reset=false){
+function selectType(type,reset=false,snapshot){
  if(print)leavePrint()
  p=tileSettings(type,{floors,pillars},reset?{}:saved[group(type)])
  if(reset&&type in floors){
@@ -204,7 +207,7 @@ function selectType(type,reset=false){
  flipped=false;$('flip').setAttribute('aria-pressed','false')
  $('flip').hidden=!(type in floors)||Boolean(p.single)
  $('name').textContent=names[type]
- appearance.restore(type)
+ appearance.restore(type,snapshot)
  settings();update(true)
 }
 $('reset').onclick=()=>selectType(p.type,true)
@@ -261,22 +264,18 @@ async function update(reset){
  const v=++version, floor=p.type in floors,plate=p.type==='plate'
  const w=floor||plate?p.width:1,d=floor||plate?p.depth:p.type==='stairs'?2:1
  $('size').textContent=w+' × '+d+ (w*d===1?' grid unit':' grid units')
- $('save').disabled=true
+ $('saveTile').disabled=$('save').disabled=true
  $('notice').textContent=''
  try{
-  if(floor&&usesMaps()){
-   $('notice').textContent='Loading texture…'
-   await prepareMaps(p)
-   if(v!==version)return
-   $('notice').textContent=''
-  }
-  const g=floor||plate?build(p):await feature(p)
-  if(v!==version){g.dispose();return}
-  g.center();g.computeVertexNormals()
+  if(floor&&usesMaps())$('notice').textContent='Loading texture…'
+  const next=await designMesh(p)
+  const g=next.geometry
+  if(v!==version){g.dispose();next.material.dispose();return}
+  $('notice').textContent=''
   const b=g.boundingBox.getSize(new T.Vector3())
   $('dims').innerHTML=['Width','Depth','Height'].map((l,i)=>'<div class="row">'+l+'<b>'+Number(b.getComponent(i).toFixed(2))+' mm</b></div>').join('')
   if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}
-  mesh=new T.Mesh(g,new T.MeshStandardMaterial({roughness:.95,vertexColors:floor||plate,flatShading:true}))
+  mesh=next
   scene.add(mesh)
   appearance.apply(mesh)
   span=Math.max(b.x+b.y*.74,b.y+b.x*.74,b.z*1.72+(b.x+b.y)*.45)
@@ -293,7 +292,7 @@ async function update(reset){
   if(reset)home()
   present();resize()
   if(!renderer)$('notice').textContent='WebGL unavailable. STL downloads still work.'
-  $('save').disabled=false
+  $('saveTile').disabled=$('save').disabled=false
  }catch(e){if(v!==version)return;console.error(e);$('notice').textContent='Could not load this model. Try resetting.'}
 }
 for(const [id,title] of Object.entries(orientations)){
@@ -378,6 +377,18 @@ $('save').onclick=()=>{
 }
 $('sides').setAttribute('aria-checked',String(saved.single!==true))
 textures.restore().finally(()=>{
+ collection=library({names,floors,pillars,
+  current:()=>({design:p,mesh,...appearance.snapshot()}),
+  open:tile=>{
+   const design=tile.design
+   remember(group(design.type),{...design})
+   if(design.type in floors){
+    remember('single',design.single)
+    $('sides').setAttribute('aria-checked',String(!design.single))
+   }
+   selectType(design.type,false,tile)
+  }
+ })
  refreshShortcuts()
  if(!p)selectType(typeof saved.active==='string'&&Object.hasOwn(names,saved.active)?saved.active:'cobble')
 })
