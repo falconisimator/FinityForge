@@ -79,9 +79,13 @@
   <div id="bridgeKey" hidden>
    <div class="gradient"></div>
    <div class="row ticks"><span>0</span><strong>Limit</strong><span>2× limit</span></div>
-   <label class="row">Bridge limit<input id="spanLimit" type="number" step="any" min="0.1" max="500" value="5" required> mm</label>
+   <div id="materials" role="group" aria-label="Bridge warning presets">
+    <button data-span="10" aria-pressed="true">PLA</button>
+    <button data-span="5" aria-pressed="false">PETG</button>
+   </div>
+   <label class="row">Bridge limit<input id="spanLimit" type="number" step="any" min="0.1" max="500" value="10" required> mm</label>
    <label class="row">Lever limit<input id="leverLimit" type="number" step="any" min="0.1" max="500" value="1" required> mm</label>
-   <p class="map-help">Straight gaps use the full span. Bends use the distance to the nearest anchor. Yellow marks your limits. Unanchored loops stay red.</p>
+   <p class="map-help">Yellow marks the warning length. Straight spans use the material preset. The 1 mm lever default is an estimate for bends. Unanchored loops stay red.</p>
    <button id="worst" hidden></button>
   </div>
  </section>

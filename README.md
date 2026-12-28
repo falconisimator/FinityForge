@@ -36,7 +36,9 @@ Select **Bridge** for a length-based estimate on the outer loop. An anchor requi
 
 - A nearly straight run uses its full length between anchors. The path must stay within half an extrusion width of the chord, with at most half a width of extra path length.
 - For a bend or projecting tip, lever length is the distance along the path to the nearer anchor. A loop with no qualifying anchor is red.
-- Yellow marks the selected limit and red starts at twice the limit. The initial limits of 5 mm for a bridge and 1 mm for a lever are visual reference values. Tune them for your printer and material.
+- Yellow marks the selected warning length and red starts at twice that length. Select PLA (default) for a 10 mm bridge warning or PETG for 5 mm. Both presets reset the lever warning to 1 mm, an estimate specific to this preview. You can edit either value.
+
+The bridge warnings follow conservative [FDM design guidance](https://www.additiveinn.com/blog/print-defects-fdm). [Prusa's PETG guide](https://help.prusa3d.com/article/petg_2059) describes why PETG generally bridges less effectively than PLA. Cooling, speed, filament and acceptable sag affect actual results. The presets change the heatmap and layer ranking only.
 
 **Inspect layer** moves the slider to the highest relative risk, prioritizing unanchored loops. The summary covers the whole print. The preview cannot predict actual sag, strand tension or the print order chosen by your slicer.
 

@@ -119,9 +119,10 @@ label select{margin-top:9px}
 #shiftKey .ticks span:last-child{text-align:center;margin-left:20%}
 #processing input::placeholder{font-size:11px}
 #analysis>.row:first-child,#analysis h3{margin:0}
-#viewMode{display:flex;padding:3px;background:#f2f3f4;border-radius:9px}
-#viewMode button{flex:1;font-size:13px}
-#viewMode [aria-pressed=true]{background:white;color:#bf420d;box-shadow:0 1px 4px #0002}
+#materials{margin-top:12px}
+#viewMode,#materials{display:flex;padding:3px;background:#f2f3f4;border-radius:9px}
+#viewMode button,#materials button{flex:1;font-size:13px}
+#viewMode [aria-pressed=true],#materials [aria-pressed=true]{background:white;color:#bf420d;box-shadow:0 1px 4px #0002}
 #radius{margin-top:7px}
 #cut{margin:12px 0 0;width:100%;cursor:pointer}
 #processing output,#processing b{font-weight:620;font-variant-numeric:tabular-nums}
