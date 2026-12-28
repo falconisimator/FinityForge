@@ -10,6 +10,17 @@ function wall(degrees,nozzle=.4,layer=.2,width=nozzle){
  return slice({xyz,nozzle,layer,height,width})
 }
 
+test('layer 92 includes triangles ending just above its sampling plane',()=>{
+ // Fractured rock, side 1, scale 1.75, seed 6. The peak rounds below
+ // 10.98 mm in Float32, but the sampling plane is at 10.979999 mm.
+ const xyz=new Float32Array([0,0,10.96,1,1,10.98,1,0,10.78])
+ const hits=[]
+ slice({xyz,nozzle:.4,layer:.12,height:50.5},(l,segments)=>{
+  if(segments.length)hits.push(l+1)
+ })
+ assert.deepEqual(hits,[91,92])
+})
+
 test('layer shift measures the unsupported fraction of the extrusion width',()=>{
  for(const [a,h,w,expected] of [[0,.2,.4,0],[45,.2,.4,50],[45,.1,.4,25],[45,.2,.5,40],[75,.2,.4,100]]){
   for(const shift of wall(a,.4,h,w).shifts)assert.ok(Math.abs(shift-expected)<.01)

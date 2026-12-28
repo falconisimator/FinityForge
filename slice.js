@@ -15,11 +15,13 @@ export function slice({xyz,nozzle,width=nozzle,layer,height},onLayer){
   const vx=xyz[t+6]-x,vy=xyz[t+7]-y,vz=xyz[t+8]-z
   const nz=ux*vy-uy*vx,lo=Math.min(z,z+uz,z+vz),hi=Math.max(z,z+uz,z+vz)
   if(hi>layer+eps&&nz<0)base[i]=Math.atan2(-nz,Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz))*180/Math.PI
-  if(hi-lo<eps)continue
+  if(hi===lo)continue
   let a=Math.max(0,Math.min(layers-1,Math.ceil(lo/layer-.5)))
   while(a<layers&&plane(a)<lo)a++
   let b=Math.min(layers,Math.ceil(hi/layer-.5))
-  if(hi>plane(layers-1))b=layers
+  // The actual cut is slightly below nominal mid-height, and the final
+  // layer can be shorter. Keep the triangle active while the cut is below hi.
+  while(b<layers&&plane(b)<hi)b++
   if(a<b){first[a].push(i);last[b].push(i)}
  }
  const active=new Set()

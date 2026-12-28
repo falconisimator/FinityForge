@@ -268,7 +268,8 @@ function showLayers(on){
  print.setLayers(on)
  $('weak').textContent=(on?stats.layerWeak:stats.weak).toFixed(1)+'%'
  $('radius').textContent=on?'Outer loop only · Corner radius ≈ '+Number((stats.width/2).toFixed(4))+' mm.':'Original STL geometry.'
- $('notice').textContent=!renderer?'WebGL is required for the heatmap.':on&&stats.empty?stats.empty+' layers lost at this width.':''
+ $('notice').textContent=!renderer?'WebGL is required for the heatmap.':on&&stats.empty?
+  'No outer loop in '+stats.empty+' preview layer'+(stats.empty===1?'':'s')+' at this width.':''
  render()
 }
 $('modelMode').onclick=()=>showLayers(false)
