@@ -1,9 +1,9 @@
 // Self-contained so the static site and the offline HTML can run it in a worker.
 // Input: bed-aligned, non-indexed triangle positions in millimetres.
-export function slice({xyz,nozzle,layer,height}){
+export function slice({xyz,nozzle,width=nozzle,layer,height}){
  const count=xyz.length/9, layers=Math.ceil((height-1e-5)/layer)
  const first=Array.from({length:layers},()=>[]),last=Array.from({length:layers+1},()=>[])
- const angles=new Float32Array(count),weight=new Float32Array(count)
+ const angles=new Float32Array(count),shifts=new Float32Array(count),weight=new Float32Array(count)
  const base=new Float32Array(count)
  const eps=1e-6
  const plane=l=>Math.min((l+.5)*layer,height-eps)-eps
@@ -23,7 +23,7 @@ export function slice({xyz,nozzle,layer,height}){
   if(a<b){first[a].push(i);last[b].push(i)}
  }
  const active=new Set()
- const radius=Math.max(nozzle,layer*4), cell=radius
+ const radius=Math.max(nozzle,width,layer*4), cell=radius
  const key=(x,y)=>x*65536+y
  let prev=new Map(),length=0,weak=0
  function distance(x,y){
@@ -79,18 +79,24 @@ export function slice({xyz,nozzle,layer,height}){
     const offset=distance(x+f*dx,y+f*dy)
     const angle=Math.atan2(offset,dz)*180/Math.PI
     angles[i]+=angle*len/n
+    // Clamp each sample before averaging. A gap cannot expose more than a full line.
+    shifts[i]+=Math.min(1,offset/width)*len/n
     weight[i]+=len/n
-    if(offset>nozzle*.5+eps)weak+=len/n
+    if(offset>width*.5+eps)weak+=len/n
    }
   }
   prev=next
  }
- for(let i=0;i<count;i++)angles[i]=weight[i]?angles[i]/weight[i]:base[i]
- return {angles,layers,weak:length?100*weak/length:0}
+ for(let i=0;i<count;i++){
+  angles[i]=weight[i]?angles[i]/weight[i]:base[i]
+  const fraction=weight[i]?shifts[i]/weight[i]:layer*Math.tan(base[i]*Math.PI/180)/width
+  shifts[i]=100*Math.min(1,fraction)
+ }
+ return {angles,shifts,layers,weak:length?100*weak/length:0}
 }
 
 export function slicer(){
- const source='const slice='+slice.toString()+';onmessage=e=>{const r=slice(e.data);postMessage(r,[r.angles.buffer])}'
+ const source='const slice='+slice.toString()+';onmessage=e=>{const r=slice(e.data);postMessage(r,[r.angles.buffer,r.shifts.buffer])}'
  const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
  try{return new Worker(url)}finally{URL.revokeObjectURL(url)}
 }

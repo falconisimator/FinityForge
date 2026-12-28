@@ -30,19 +30,20 @@ export function preview(source,side){
  g.computeBoundingBox()
  const size=g.boundingBox.getSize(new T.Vector3())
  const height=size.z
- const angles=new T.BufferAttribute(new Float32Array(index.length),1)
- g.setAttribute('angle',angles)
- const uniforms={bottom:{value:g.boundingBox.min.z},stepZ:{value:.2},cut:{value:height+1}}
+ const values=new T.BufferAttribute(new Float32Array(index.length*2),2)
+ g.setAttribute('values',values)
+ const uniforms={shiftMode:{value:false},bottom:{value:g.boundingBox.min.z},stepZ:{value:.2},cut:{value:height+1}}
  const mat=new T.ShaderMaterial({
   uniforms,side:T.DoubleSide,
   vertexShader:`
-   attribute float angle;
+   attribute vec2 values;
+   uniform bool shiftMode;
    uniform float bottom;
    varying float z,a;
    varying vec3 v;
    void main(){
     z=position.z-bottom;
-    a=angle;
+    a=shiftMode?values.y*0.9:values.x;
     vec4 p=modelViewMatrix*vec4(position,1.);
     v=p.xyz;
     gl_Position=projectionMatrix*p;
@@ -74,7 +75,7 @@ export function preview(source,side){
  const object=new T.Mesh(g,mat)
  let worker
  function stop(){worker?.terminate();worker=null}
- function analyze(nozzle,layer,done,fail){
+ function analyze(nozzle,layer,width,done,fail){
   stop()
   const positions=xyz.slice()
   for(let i=2;i<positions.length;i+=3)positions[i]-=g.boundingBox.min.z
@@ -83,14 +84,17 @@ export function preview(source,side){
   worker=slicer()
   worker.onmessage=({data})=>{
    stop()
-   for(let i=0;i<data.angles.length;i++)angles.array.fill(data.angles[i],i*3,i*3+3)
-   angles.needsUpdate=true
+   for(let i=0;i<data.angles.length;i++){
+    for(let j=0;j<3;j++)values.setXY(i*3+j,data.angles[i],data.shifts[i])
+   }
+   values.needsUpdate=true
    done(data)
   }
   worker.onerror=()=>{stop();fail()}
-  worker.postMessage({xyz:positions,nozzle,layer,height},[positions.buffer])
+  worker.postMessage({xyz:positions,nozzle,layer,width,height},[positions.buffer])
  }
  function clip(l,all){uniforms.cut.value=all?height+1:uniforms.stepZ.value*l}
  function dispose(){stop();g.dispose();mat.dispose()}
- return {object,size,analyze,clip,dispose,stop}
+ function setShift(on){uniforms.shiftMode.value=on}
+ return {object,size,analyze,clip,dispose,stop,setShift}
 }

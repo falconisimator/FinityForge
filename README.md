@@ -22,7 +22,9 @@ Choose **Prepare Print** to put a floor on side 1. Sides 1–4 put the front, ri
 
 The preview intersects the mesh with horizontal planes and samples outward slopes at intervals of at most half a nozzle diameter. It estimates overhang from the nearest previous contour and averages the angles per triangle. Unsampled facets use their geometric angle. Green represents vertical or upward surfaces, yellow is 45° from vertical and red is a horizontal underside or no nearby contour. The first layer is supported by the bed.
 
-Low overlap estimates the share of perimeter length where outward movement exceeds half the assumed line width (one nozzle diameter). The estimate does not simulate bridges, supports, extrusion, infill or printer-specific toolpaths. Use a slicer for final verification and G-code. The layer slider only clips the preview. **Download STL** always exports the complete mesh in the selected orientation.
+Switch to **Layer shift** to see how much of the extrusion width extends beyond the previous layer. Leave **Extrusion width** blank to use nozzle diameter, or enter your slicer's line width in millimetres. Each sampled outward offset is divided by that width and capped at 100% before averaging per triangle. Unsampled facets use the slope and layer height. Green means 0% overhang, yellow 50% and red 100%.
+
+Low overlap estimates the share of perimeter length where outward movement exceeds half the extrusion width. The estimate does not simulate bridges, supports, extrusion, infill or printer-specific toolpaths. Use a slicer for final verification and G-code. The layer slider only clips the preview. **Download STL** always exports the complete mesh in the selected orientation.
 
 ## Printing
 

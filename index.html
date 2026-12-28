@@ -57,20 +57,29 @@
   <h3>Print settings</h3>
   <label class="row">Nozzle size<input id="nozzle" type="number" step="any" min="0.1" max="2" value="0.4"> mm</label>
   <label class="row">Layer height<input id="layer" type="number" step="any" min="0.04" max="1" value="0.2"> mm</label>
+  <label class="row">Extrusion width<input id="lineWidth" type="number" step="any" min="0.05" max="4" placeholder="Auto" title="Leave blank to use nozzle size"> mm</label>
   <p id="problem" role="alert"></p>
  </section>
  <section>
-  <h3>Overhang angle</h3>
+  <button id="shift" role="switch" aria-label="Layer shift" aria-checked="false">
+   <span>Overhang angle</span><span class="track" aria-hidden="true"></span><span>Layer shift</span>
+  </button>
   <div class="gradient"></div>
-  <div class="row ticks"><span>0°</span><strong>45°</strong><span>90°</span></div>
-  <p class="map-help">From vertical. Yellow marks 45°. Red indicates a nearly horizontal underside.</p>
+  <div id="angleKey">
+   <div class="row ticks"><span>0°</span><strong>45°</strong><span>90°</span></div>
+   <p class="map-help">From vertical. Yellow marks 45°. Red indicates a nearly horizontal underside.</p>
+  </div>
+  <div id="shiftKey" hidden>
+   <div class="row ticks"><span>0%</span><strong>50%</strong><span>100%</span></div>
+   <p class="map-help">Extrusion width beyond the previous layer. Yellow means half extends past it. Red means no overlap.</p>
+  </div>
  </section>
  <section id="analysis">
   <div class="row"><h3>Layer preview</h3><output id="layerCount" for="cut"></output></div>
   <input id="cut" type="range" min="1" max="1" value="1" aria-label="Show layers up to">
   <div class="row">Print height <b id="printHeight"></b></div>
   <div class="row">Low overlap <b id="weak"></b></div>
-  <p class="map-help">Estimated perimeter with less than 50% bead overlap at nozzle width. Check supports and bridges in your slicer.</p>
+  <p class="map-help">Estimated perimeter with less than 50% overlap. Auto uses the nozzle size as the extrusion width.</p>
  </section>
 </aside>
 <script src="site.js" defer></script>

@@ -249,6 +249,7 @@ function place(id){
  const face=id==='F1'?names[p.type]:p.single?'Smooth':names[p.back]
  $('orientationHint').textContent=p.type in floors&&id.length>1?face+' against the bed':orientations[id]
  print=preview(mesh,id)
+ print.setShift($('shift').getAttribute('aria-checked')==='true')
  scene.add(print.object)
  const {x,y,z}=print.size
  $('size').textContent='Print preview · '+(id.length===1?'Side '+id:id)
@@ -262,7 +263,10 @@ function analyze(){
  clearTimeout(timer)
  print.stop()
  const nozzle=$('nozzle').valueAsNumber,layer=$('layer').valueAsNumber
+ const line=$('lineWidth'),width=line.value?line.valueAsNumber:nozzle
+ line.placeholder=nozzle?'Auto '+nozzle:'Auto'
  const error=!$('nozzle').validity.valid||!nozzle?'Enter a nozzle size from 0.1 to 2 mm.':
+  !line.validity.valid?'Enter an extrusion width from 0.05 to 4 mm or leave blank for Auto.':
   !$('layer').validity.valid||!layer||layer>nozzle?'Enter a layer height from 0.04 to '+Math.min(nozzle,1)+' mm.':''
  $('problem').textContent=error
  $('analysis').hidden=true
@@ -273,7 +277,7 @@ function analyze(){
  const fail=()=>{$('notice').textContent='Preview unavailable. Try changing the print settings.'}
  timer=setTimeout(()=>{
   try{
-   print.analyze(nozzle,layer,({layers,weak})=>{
+   print.analyze(nozzle,layer,width,({layers,weak})=>{
     $('notice').textContent=renderer?'':'WebGL is required for the heatmap.'
     $('analysis').hidden=false
     $('cut').max=layers
@@ -285,7 +289,15 @@ function analyze(){
   }catch(e){console.error(e);fail()}
  },100)
 }
-$('nozzle').oninput=$('layer').oninput=analyze
+$('nozzle').oninput=$('layer').oninput=$('lineWidth').oninput=analyze
+$('shift').onclick=()=>{
+ const on=$('shift').getAttribute('aria-checked')!=='true'
+ $('shift').setAttribute('aria-checked',String(on))
+ $('angleKey').hidden=on
+ $('shiftKey').hidden=!on
+ print.setShift(on)
+ render()
+}
 $('cut').oninput=()=>{
  const l=Number($('cut').value),max=Number($('cut').max)
  $('layerCount').textContent=l+' / '+max

@@ -107,6 +107,15 @@ label select{margin-top:9px}
 #problem{color:#bb3515;font-size:12px}
 .gradient{background:linear-gradient(90deg,#138471,#70ba69 30%,#ffdd00 50%,#ff8324 70%,#df3029);height:12px;border-radius:4px}
 #processing .ticks{margin-top:5px;font-variant-numeric:tabular-nums}
+#shift{width:100%;justify-content:space-between;font-size:12px;gap:4px;padding:6px 0;margin:-6px 0 9px;color:var(--muted)}
+#shift .track{width:34px;padding:3px;border-radius:12px;background:#737c83;flex-shrink:0}
+#shift .track:before{content:'';display:block;width:14px;height:14px;background:white;border-radius:50%}
+#shift[aria-checked=true] .track{background:var(--accent)}
+#shift[aria-checked=true] .track:before{margin-left:auto}
+#shift[aria-checked=false] span:first-child,#shift[aria-checked=true] span:last-child{font-weight:700;color:#202427}
+#processing .ticks{display:grid;grid-template-columns:1fr 1fr 1fr}
+.ticks strong{text-align:center}.ticks span:last-child{text-align:right}
+#processing input::placeholder{font-size:11px}
 #analysis .row:first-child,#analysis h3{margin:0}
 #cut{margin:12px 0 0;width:100%;cursor:pointer}
 #processing output,#processing b{font-weight:620;font-variant-numeric:tabular-nums}
