@@ -115,6 +115,10 @@ label select{margin-top:9px}
 #shift[aria-checked=false] span:first-child,#shift[aria-checked=true] span:last-child{font-weight:700;color:#202427}
 #processing .ticks{display:grid;grid-template-columns:1fr 1fr 1fr}
 .ticks strong{text-align:center}.ticks span:last-child{text-align:right}
+#shiftKey .gradient{background:linear-gradient(90deg,#138471,#70ba69 30%,#ffdd00 60%,#ff8324 75%,#df3029 90%)}
+#processing #shiftKey .ticks{grid-template-columns:15% 30% 30% 25%;gap:0}
+#shiftKey .ticks span:nth-child(2){text-align:center}
+#shiftKey .ticks span:last-child{text-align:center;margin-left:20%}
 #processing input::placeholder{font-size:11px}
 #analysis .row:first-child,#analysis h3{margin:0}
 #viewMode{display:flex;padding:3px;background:#f2f3f4;border-radius:9px}

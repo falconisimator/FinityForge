@@ -3845,7 +3845,7 @@ void main() {
    varying vec3 v,local;
    void main(){
     z=position.z-bottom;
-    a=shiftMode?values.y*0.9:values.x;
+    a=shiftMode?values.y:values.x;
     vec4 p=modelViewMatrix*vec4(position,1.);
     v=p.xyz;
     local=position;
@@ -3854,10 +3854,16 @@ void main() {
    uniform float stepZ,cut;
    varying float z,a;
    varying vec3 v,local;
-   uniform bool layered;
+   uniform bool layered,shiftMode;
    vec3 heat(float t){
     vec3 green=vec3(19.,132.,113.)/255.,lime=vec3(112.,186.,105.)/255.;
     vec3 yellow=vec3(1.,221./255.,0.),orange=vec3(1.,131./255.,36./255.),red=vec3(223.,48.,41.)/255.;
+    if(shiftMode){
+     if(t<30.)return mix(green,lime,t/30.);
+     if(t<60.)return mix(lime,yellow,(t-30.)/30.);
+     if(t<75.)return mix(yellow,orange,(t-60.)/15.);
+     return mix(orange,red,(t-75.)/15.);
+    }
     if(t<27.)return mix(green,lime,t/27.);
     if(t<45.)return mix(lime,yellow,(t-27.)/18.);
     if(t<63.)return mix(yellow,orange,(t-45.)/18.);

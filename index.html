@@ -64,14 +64,15 @@
   <button id="shift" role="switch" aria-label="Layer shift" aria-checked="false">
    <span>Overhang angle</span><span class="track" aria-hidden="true"></span><span>Layer shift</span>
   </button>
-  <div class="gradient"></div>
   <div id="angleKey">
+   <div class="gradient"></div>
    <div class="row ticks"><span>0°</span><strong>45°</strong><span>90°</span></div>
    <p class="map-help">From vertical. Yellow marks 45°. Red indicates a nearly horizontal underside.</p>
   </div>
   <div id="shiftKey" hidden>
-   <div class="row ticks"><span>0%</span><strong>50%</strong><span>100%</span></div>
-   <p class="map-help">Extrusion width beyond the previous layer. Yellow means half extends past it. Red means no overlap.</p>
+   <div class="gradient"></div>
+   <div class="row ticks"><span>0%</span><span>30%</span><strong>60%</strong><span>90%</span></div>
+   <p class="map-help">Share of extrusion width beyond the previous layer. Yellow at 60%, full red at 90% and above.</p>
   </div>
  </section>
  <section id="analysis">
