@@ -38,6 +38,9 @@ export function preview(source,side){
   uniforms,side:T.DoubleSide,
   vertexShader:`
    attribute vec2 values;
+   attribute float bridge;
+   uniform bool bridgeMode;
+   uniform vec2 limits;
    uniform bool shiftMode;
    uniform float bottom;
    varying float z,a;
@@ -45,6 +48,7 @@ export function preview(source,side){
    void main(){
     z=position.z-bottom;
     a=shiftMode?values.y:values.x;
+    if(bridgeMode)a=45.*min(2.,abs(bridge)/(bridge<0.?limits.y:limits.x));
     vec4 p=modelViewMatrix*vec4(position,1.);
     v=p.xyz;
     local=position;
@@ -85,6 +89,9 @@ export function preview(source,side){
     gl_FragColor=vec4(color,1.);
    }`
  })
+ uniforms.bridgeMode={value:false}
+ uniforms.limits={value:new T.Vector2(5,1)}
+ mat.defaultAttributeValues.bridge=[0]
  const object=new T.Mesh(g,mat)
  const stacked=new T.BufferGeometry()
  let worker,ends
@@ -108,6 +115,7 @@ export function preview(source,side){
    const buffer=new T.InterleavedBuffer(printed.vertices,5)
    stacked.setAttribute('position',new T.InterleavedBufferAttribute(buffer,3,0))
    stacked.setAttribute('values',new T.InterleavedBufferAttribute(buffer,2,3))
+   stacked.setAttribute('bridge',new T.BufferAttribute(printed.scores,1))
    stacked.setIndex(new T.BufferAttribute(printed.indices,1))
    stacked.boundingBox=g.boundingBox.clone()
    stacked.boundingBox.min.z=0;stacked.boundingBox.max.z=height
@@ -133,5 +141,9 @@ export function preview(source,side){
  }
  function dispose(){stop();stacked.dispose();g.dispose();mat.dispose()}
  function setShift(on){uniforms.shiftMode.value=on}
- return {object,size,bottom,analyze,clip,dispose,stop,setShift,setLayers}
+ function setBridge(on,span,lever){
+  uniforms.bridgeMode.value=on
+  uniforms.limits.value.set(span,lever)
+ }
+ return {object,size,bottom,analyze,clip,dispose,stop,setShift,setBridge,setLayers}
 }

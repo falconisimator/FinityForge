@@ -107,12 +107,10 @@ label select{margin-top:9px}
 #problem{color:#bb3515;font-size:12px}
 .gradient{background:linear-gradient(90deg,#138471,#70ba69 30%,#ffdd00 50%,#ff8324 70%,#df3029);height:12px;border-radius:4px}
 #processing .ticks{margin-top:5px;font-variant-numeric:tabular-nums}
-#shift{width:100%;justify-content:space-between;font-size:12px;gap:4px;padding:6px 0;margin:-6px 0 9px;color:var(--muted)}
-#shift .track{width:34px;padding:3px;border-radius:12px;background:#737c83;flex-shrink:0}
-#shift .track:before{content:'';display:block;width:14px;height:14px;background:white;border-radius:50%}
-#shift[aria-checked=true] .track{background:var(--accent)}
-#shift[aria-checked=true] .track:before{margin-left:auto}
-#shift[aria-checked=false] span:first-child,#shift[aria-checked=true] span:last-child{font-weight:700;color:#202427}
+#metrics{display:grid;grid-template-columns:1fr 1.4fr 1fr;padding:3px;background:#f2f3f4;border-radius:9px;margin-bottom:12px}
+#metrics button{font-size:12px;padding:9px 2px}
+#metrics [aria-pressed=true]{background:white;color:#bf420d;box-shadow:0 1px 4px #0002}
+#worst{width:100%;background:#fff1e9;color:#b43c0d;font-size:13px}
 #processing .ticks{display:grid;grid-template-columns:1fr 1fr 1fr}
 .ticks strong{text-align:center}.ticks span:last-child{text-align:right}
 #shiftKey .gradient{background:linear-gradient(90deg,#138471,#70ba69 30%,#ffdd00 60%,#ff8324 75%,#df3029 90%)}
@@ -120,7 +118,7 @@ label select{margin-top:9px}
 #shiftKey .ticks span:nth-child(2){text-align:center}
 #shiftKey .ticks span:last-child{text-align:center;margin-left:20%}
 #processing input::placeholder{font-size:11px}
-#analysis .row:first-child,#analysis h3{margin:0}
+#analysis>.row:first-child,#analysis h3{margin:0}
 #viewMode{display:flex;padding:3px;background:#f2f3f4;border-radius:9px}
 #viewMode button{flex:1;font-size:13px}
 #viewMode [aria-pressed=true]{background:white;color:#bf420d;box-shadow:0 1px 4px #0002}

@@ -3,10 +3,45 @@ import assert from 'node:assert/strict'
 import {BoxGeometry} from 'three'
 import {layerBuilder,loops,footprint} from '../layers.js'
 import {slice} from '../slice.js'
+import {classify,sampleLoop} from '../bridges.js'
 
 function rect(w,h,x=0,y=0){
  return [[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]]
 }
+
+test('fully unsupported runs score by length, even across the loop seam',()=>{
+ const path=rect(20,5).map(([X,Y])=>({X,Y}))
+ for(const length of [1,8]){
+  const prev={offset:(x,y)=>y<.3&&x>2&&x<2+length?Infinity:0}
+  const {points,stats}=sampleLoop(path,1,prev,.4,.4)
+  assert.ok(Math.abs(stats.span-length)<1e-5)
+  assert.equal(stats.lever,0)
+  assert.ok(points.some(p=>Math.abs(p.score-length)<1e-5))
+ }
+ const samples=[1,2,3,4,0].map(x=>({x,y:0,ds:1,supported:x>1}))
+ assert.equal(classify(samples,.4).span,2)
+})
+test('a projecting corner uses reach, and a loop without anchors is flagged',()=>{
+ const corner=rect(3,3).map(([x,y],i)=>({x,y,ds:3,supported:i>=2}))
+ assert.deepEqual(classify(corner,.4),{span:0,lever:3,loose:0})
+ for(const s of corner)s.supported=false
+ assert.equal(classify(corner,.4).loose,1)
+ assert.ok(corner.every(s=>s.score< -1000))
+})
+test('isolated contact shorter than one line width does not break a span',()=>{
+ const samples=Array.from({length:20},(_,x)=>({x:x*.2,y:0,ds:.2,supported:x<4||x>=14||x===9}))
+ assert.ok(Math.abs(classify(samples,.4).span-2)<1e-5)
+})
+test('the first layer is supported, a gap between islands is a bridge',()=>{
+ const builder=layerBuilder({width:.4,nozzle:.4,height:.4,layer:.2})
+ builder.add(0,[...rect(3,4),...rect(3,4,5,0)],.1)
+ builder.add(1,rect(8,4),.3)
+ const {runs,scores,vertices}=builder.finish()
+ assert.equal(runs[0].span,0)
+ assert.ok(Math.abs(runs[1].span-2)<.01)
+ assert.equal(runs[1].loose,0)
+ assert.equal(scores.length,vertices.length/5)
+})
 test('outside corners lose detail with increasing line width',()=>{
  for(const width of [.2,.4,.8]){
   const tree=footprint(loops(rect(10,8),.002),width)

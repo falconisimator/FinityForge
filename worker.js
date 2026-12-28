@@ -9,5 +9,5 @@ self.onmessage=({data})=>{
  })
  result.printed=model.finish()
  const printed=result.printed
- self.postMessage(result,[result.angles.buffer,result.shifts.buffer,printed.vertices.buffer,printed.indices.buffer,printed.ends.buffer])
+ self.postMessage(result,[result.angles.buffer,result.shifts.buffer,printed.vertices.buffer,printed.indices.buffer,printed.ends.buffer,printed.scores.buffer])
 }

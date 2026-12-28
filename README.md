@@ -30,6 +30,16 @@ Switch to **Layer shift** to see how much of the extrusion width extends beyond 
 
 Low overlap estimates the share of perimeter length where outward movement exceeds half the extrusion width. The estimate omits bridges, supports, variable-width paths, material flow, infill and machine motion. Use a slicer for final verification and G-code. The layer slider only clips the preview. **Download STL** always exports the complete original mesh in the selected orientation.
 
+### Bridge view
+
+Select **Bridge** for a length-based estimate on the outer loop. An anchor requires the bead center to lie over the previous layer for at least one continuous extrusion width. This approximates 50% overlap on parallel lines. The preview groups the remaining perimeter into runs between anchors, including runs crossing the loop start.
+
+- A nearly straight run uses its full length between anchors. The path must stay within half an extrusion width of the chord, with at most half a width of extra path length.
+- For a bend or projecting tip, lever length is the distance along the path to the nearer anchor. A loop with no qualifying anchor is red.
+- Yellow marks the selected limit and red starts at twice the limit. The initial limits of 5 mm for a bridge and 1 mm for a lever are visual reference values. Tune them for your printer and material.
+
+**Inspect layer** moves the slider to the highest relative risk, prioritizing unanchored loops. The summary covers the whole print. The preview cannot predict actual sag, strand tension or the print order chosen by your slicer.
+
 ## Printing
 
 - Floors use a 7 mm body, a 3 mm central band and the FinityForge 35° edge profile. The pitch is 25.4 mm and a single tile measures 25.1 mm across. Use the matching open baseplate, which defaults to a 4 mm straight wall below the taper.

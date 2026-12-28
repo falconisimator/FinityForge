@@ -251,7 +251,7 @@ function place(id){
  const face=id==='F1'?names[p.type]:p.single?'Smooth':names[p.back]
  $('orientationHint').textContent=p.type in floors&&id.length>1?face+' against the bed':orientations[id]
  print=preview(mesh,id)
- print.setShift($('shift').getAttribute('aria-checked')==='true')
+ applyMetric()
  scene.add(print.object)
  const {x,y,z}=print.size
  $('size').textContent='Print preview · '+(id.length===1?'Side '+id:id)
@@ -285,6 +285,7 @@ function analyze(newOrientation=false){
   !$('layer').validity.valid||!layer||layer>nozzle?'Enter a layer height from 0.04 to '+Math.min(nozzle,1)+' mm.':''
  $('problem').textContent=error
  $('analysis').hidden=true
+ $('worst').hidden=true
  $('notice').textContent=error?'Check print settings':'Analyzing layers…'
  print.object.visible=false
  render()
@@ -293,11 +294,12 @@ function analyze(newOrientation=false){
  timer=setTimeout(()=>{
   try{
    print.analyze(nozzle,layer,width,({layers,weak,printed})=>{
-    stats={weak,width,layerWeak:printed.weak,empty:printed.empty}
+    stats={weak,width,layerWeak:printed.weak,empty:printed.empty,runs:printed.runs}
     $('analysis').hidden=false
     $('cut').max=layers
     $('cut').value=Math.max(1,Math.round(layers*fraction))
     showLayers($('layersMode').getAttribute('aria-pressed')==='true')
+    bridgeSummary()
     print.object.visible=true
     $('cut').oninput()
    },fail,percent=>{$('notice').textContent='Building layers… '+percent+'%'})
@@ -305,13 +307,53 @@ function analyze(newOrientation=false){
  },100)
 }
 $('nozzle').oninput=$('layer').oninput=$('lineWidth').oninput=analyze
-$('shift').onclick=()=>{
- const on=$('shift').getAttribute('aria-checked')!=='true'
- $('shift').setAttribute('aria-checked',String(on))
- $('angleKey').hidden=on
- $('shiftKey').hidden=!on
- print.setShift(on)
+let metric='angle'
+function limit(id){return $(id).validity.valid?$(id).valueAsNumber:Number($(id).defaultValue)}
+function applyMetric(){
+ print.setShift(metric==='shift')
+ print.setBridge(metric==='bridge',limit('spanLimit'),limit('leverLimit'))
+}
+function bridgeSummary(){
+ if(metric!=='bridge'||$('analysis').hidden)return
+ const spanLimit=limit('spanLimit'),leverLimit=limit('leverLimit')
+ let longest=0,reach=0,loose=0,peak=0,at=0
+ stats.runs.forEach(({span,lever,loose:count},i)=>{
+  longest=Math.max(longest,span)
+  reach=Math.max(reach,lever)
+  loose+=count
+  const score=count?Infinity:Math.max(span/spanLimit,lever/leverLimit)
+  if(score>peak){peak=score;at=i+1}
+ })
+ $('longest').textContent=longest.toFixed(2)+' mm'
+ $('reach').textContent=reach.toFixed(2)+' mm'
+ $('loose').textContent=loose
+ $('worst').hidden=!at
+ $('worst').textContent='Inspect layer '+at
+ $('worst').onclick=()=>{$('cut').value=at;$('cut').oninput()}
+}
+for(const btn of $('metrics').children)btn.onclick=()=>{
+ metric=btn.id
+ for(const b of $('metrics').children){
+  b.setAttribute('aria-pressed',String(b===btn))
+  $(b.id+'Key').hidden=b!==btn
+ }
+ const bridge=metric==='bridge'
+ $('overlapInfo').hidden=bridge
+ $('bridgeInfo').hidden=!bridge
+ $('viewMode').hidden=bridge
+ applyMetric()
+ if(bridge){
+  if($('analysis').hidden){
+   $('layersMode').setAttribute('aria-pressed','true')
+   $('modelMode').setAttribute('aria-pressed','false')
+  }else showLayers(true)
+  bridgeSummary()
+ }
  render()
+}
+for(const field of [$('spanLimit'),$('leverLimit')]){
+ field.oninput=()=>{applyMetric();bridgeSummary();render()}
+ field.onchange=()=>{if(!field.validity.valid)field.value=field.defaultValue}
 }
 $('cut').oninput=()=>{
  const l=Number($('cut').value),max=Number($('cut').max)

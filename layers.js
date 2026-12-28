@@ -1,5 +1,6 @@
 import C from 'clipper-lib'
 import earcut from 'earcut'
+import {sampleLoop} from './bridges.js'
 
 const S=10000 // integer units per mm
 const key=(x,y)=>x*10000000+y
@@ -107,17 +108,26 @@ function join(parts,Type,n){
 
 export function layerBuilder({width,layer,height,nozzle}){
  const parts=[],indices=[],ends=[],range=Math.max(width,4*layer)
+ const scores=[],runs=[]
  let previous,prevZ,total=0,weak=0,nv=0,ni=0,empty=0
  function add(l,segments,z){
   const paths=loops(segments,Math.min(.01,width*.02))
   const tree=footprint(paths,width)
-  const next=sectionIndex(range),v=[],tri=[]
+  const next=sectionIndex(range),v=[],tri=[],colors=[]
+  const row={span:0,lever:0,loose:0}
   const bottom=l*layer,top=Math.min(height,bottom+layer)
   for(let node=tree.GetFirst();node;node=node.GetNext()){
    if(node.IsHole())continue
-   const coords=[],holes=[],start=nv+v.length/5
+   const coords=[],holes=[],start=nv+v.length/5,transitions=[]
    for(const ring of [node,...node.Childs()]){
-    const path=ring.Contour()
+    let path=ring.Contour()
+    if(previous&&ring===node){
+     const {points,stats}=sampleLoop(path,S,previous,width,nozzle)
+     path=points
+     row.span=Math.max(row.span,stats.span)
+     row.lever=Math.max(row.lever,stats.lever)
+     row.loose+=stats.loose
+    }
     if(ring!==node)holes.push(coords.length/2)
     const begin=nv+v.length/5
     for(let i=0;i<path.length;i++){
@@ -129,8 +139,10 @@ export function layerBuilder({width,layer,height,nozzle}){
      const shift=Math.min(100,d/width*100)
      coords.push(x,y)
      v.push(x,y,bottom,angle,shift,x,y,top,angle,shift)
+     colors.push(a.score||0,a.score||0)
      const u=begin+i*2,w=begin+((i+1)%path.length)*2
-     tri.push(u,w,w+1,u,w+1,u+1)
+     if(a.score!==b.score)transitions.push({u,w,value:a.score})
+     else tri.push(u,w,w+1,u,w+1,u+1)
      // Count each loop once, excluding the bead's interior boundary.
      if(!previous||ring!==node)continue
      const len=Math.hypot(X-x,Y-y),n=Math.ceil(len/(nozzle*.5))
@@ -141,6 +153,13 @@ export function layerBuilder({width,layer,height,nozzle}){
      }
     }
    }
+   // A change of category must not smear across a long supported edge.
+   for(const {u,w,value} of transitions){
+    const end=nv+v.length/5
+    for(let k=0;k<10;k++)v.push(v[(w-nv)*5+k])
+    colors.push(value,value)
+    tri.push(u,end,end+1,u,end+1,u+1)
+   }
    const caps=earcut(coords,holes)
    for(let j=0;j<caps.length;j+=3){
     const a=start+2*caps[j],b=start+2*caps[j+1],c=start+2*caps[j+2]
@@ -150,11 +169,12 @@ export function layerBuilder({width,layer,height,nozzle}){
   if(!tri.length&&segments.length)empty++
   nv+=v.length/5;ni+=tri.length
   parts.push(new Float32Array(v));indices.push(new Uint32Array(tri))
+  scores.push(new Float32Array(colors));runs.push(row)
   ends.push(ni)
   previous=next;prevZ=z
  }
  function finish(){
-  return {vertices:join(parts,Float32Array,nv*5),indices:join(indices,Uint32Array,ni),
+  return {vertices:join(parts,Float32Array,nv*5),indices:join(indices,Uint32Array,ni),scores:join(scores,Float32Array,nv),runs,
    ends:new Uint32Array(ends),empty,weak:total?100*weak/total:0}
  }
  return {add,finish}
