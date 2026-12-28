@@ -2,6 +2,9 @@ import * as T from 'three'
 
 const pitch=25.4, half=12.55, slope=Math.tan(55*Math.PI/180)
 const face=half-2/slope, bore=face+.2, crest=12.25
+// Flat-seat-0.20: the horizontal shoulder bears on the rail crest.
+// The inset foot clears the tapered socket by 0.20 mm on each side.
+const seat=(crest-face)*slope, neck=crest-.2, tip=face-.2
 export const floors={cobble:'Cobblestone',dungeon:'Dungeon stone',cave:'Rough stone',grass:'Grass',squares:'Square tiles',flat:'Smooth'}
 export const pillars={pillar:'Raw stone',slim:'Slim',curved:'Curved',limestone:'Limestone',weathered:'Weathered'}
 
@@ -183,24 +186,27 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
    continue
   }
   const bounds=outer.map(o=>o?half:pitch/2)
-  // A textured reversible face reaches the full footprint before trimming.
-  // Align grid diagonals with the four mitres, so each cut triangle lies
-  // on exactly one plane. The inner end of every bevel stays at +/-face.
+  // Align grid diagonals with the four mitres of the inset foot.
   const margin=n===1?1:7
   const size=single?n:n===1?3:n
-  function axis(t,lo,hi){
-   if(single)return mix(-lo,hi,t/n)
-   if(t<margin)return mix(-lo,-face,t/margin)
-   if(t>size-margin)return mix(hi,face,(size-t)/margin)
-   return mix(-face,face,(t-margin)/(size-2*margin))
+  function axis(t){
+   if(single)return mix(-neck,neck,t/n)
+   if(t<margin)return mix(-neck,-tip,t/margin)
+   if(t>size-margin)return mix(neck,tip,(size-t)/margin)
+   return mix(-tip,tip,(t-margin)/(size-2*margin))
   }
-  const xs=Array.from({length:size+1},(_,t)=>x+axis(t,bounds[3],bounds[1]))
-  const ys=Array.from({length:size+1},(_,t)=>y+axis(t,bounds[0],bounds[2]))
-  const low=[],high=[]
+  const xs=Array.from({length:size+1},(_,t)=>x+axis(t))
+  const ys=Array.from({length:size+1},(_,t)=>y+axis(t))
+  const low=[],high=[],bottomSeat=[],topSeat=[]
   for(let k=0;k<4;k++)for(let t=0;t<size;t++){
-   const u=xs[[t,size,size-t,0][k]],v=ys[[0,t,size,size-t][k]]
-   low.push(point(u,v,2))
-   if(!single)high.push(point(u,v,5))
+   const a=[t,size,size-t,0][k],b=[0,t,size,size-t][k]
+   const u=x+mix(-bounds[3],bounds[1],a/size),v=y+mix(-bounds[0],bounds[2],b/size)
+   low.push(point(u,v,seat))
+   bottomSeat.push(point(xs[a],ys[b],seat))
+   if(!single){
+    high.push(point(u,v,7-seat))
+    topSeat.push(point(xs[a],ys[b],7-seat))
+   }
   }
   if(single){
    const start=pos.length/3,m=n+1
@@ -229,17 +235,19 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
     quad(lip[t],lip[q],rim[q],rim[t])
    }
   }
-  for(let t=0;t<low.length;t++)if(outer[Math.floor(t/size)]){
+  for(let t=0;t<low.length;t++){
    const q=(t+1)%low.length
-   quad(low[t],low[q],high[q],high[t])
+   quad(low[t],low[q],bottomSeat[q],bottomSeat[t],true)
+   if(!single)quad(high[t],high[q],topSeat[q],topSeat[t])
+   if(outer[Math.floor(t/size)])quad(low[t],low[q],high[q],high[t])
   }
   for(const flip of single?[true]:[false,true]){
-   const kind=flip?back:type, rim=flip?low:high
+   const kind=flip?back:type
    if(single){
     // Smooth underside of a single-sided floor.
-    const start=pos.length/3,m=n+1
+    const start=pos.length/3,m=n+1,rim=bottomSeat
     for(let b=0;b<=n;b++)for(let a=0;a<=n;a++){
-     const id=point(x+mix(-face,face,a/n),y+mix(-face,face,b/n),0)
+     const id=point(x+mix(-tip,tip,a/n),y+mix(-tip,tip,b/n),0)
      if(a&&b)quad(id-m-1,id-m,id,id-1,true)
     }
     const ends=[start,start+n,start+m*m-1,start+n*m]
@@ -261,10 +269,13 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
    // Normalize against surviving peaks so the cut cannot lower the tile.
    let min=Infinity
    for(let b=margin;b<=size-margin;b++)for(let a=margin;a<=size-margin;a++)min=Math.min(min,z[b*m+a])
+   // Deep relief must meet the ledge without opening a slit at the rim.
+   for(let t=0;t<=size;t++)for(const k of [t,size*m+t,t*m,t*m+size])
+    z[k]=Math.min(z[k],min+seat-.001)
    const delta=new Float64Array(m*m)
    for(let b=0;b<=size;b++)for(let a=0;a<=size;a++){
     const k=b*m+a,d=Math.max(0,z[k]-min)
-    const cut=2*(1-Math.min(a,b,size-a,size-b)/margin)
+    const cut=seat*(1-Math.min(a,b,size-a,size-b)/margin)
     delta[k]=d-cut
     if(!flip&&d<=cut)bevels.push(start+k)
     const h=Math.max(cut,d)

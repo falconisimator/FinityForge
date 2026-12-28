@@ -58,7 +58,7 @@ Select **Bridge** for a length-based estimate on the outer loop. An anchor requi
 
 ## Printing
 
-- Floors use a 7 mm body, a 3 mm central band and the FinityForge 35° edge profile. The pitch is 25.4 mm and a single tile measures 25.1 mm across. Use the matching open baseplate, which defaults to a 4 mm straight wall below the taper.
+- Floors are 7 mm thick on a 25.4 mm pitch. Each 25.1 mm tile rests on a 0.50 mm flat shoulder above the existing baseplate rail. The 35° taper has 0.20 mm clearance per side and a depth of 1.572 mm, matching the Flat-seat-0.20 trial. Reversible floors have seats on both faces and a 3.857 mm central band. Single-sided floors have the seat underneath. The matching open baseplate defaults to a 4 mm straight wall below the taper.
 - Floors and stairs start on edge. For single-sided floors, choose F2 to put the smooth base down. Other parts start upright.
 - Pillars, stairs and ladders default to 1.75 units of rise (44.45 mm). The ladder extends above the landing. Use the same rise for parts on one level.
 - The pillar and stalagmite meshes are reduced versions of the FinityForge models. These designs have been checked digitally and still need physical fit testing.

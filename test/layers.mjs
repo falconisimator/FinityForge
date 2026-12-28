@@ -29,6 +29,22 @@ test('paint coats the primary bevel, leaves walls and reverse neutral and toggle
  }
 })
 
+test('flat seat matches the 0.20 mm trial on every fitting face',()=>{
+ for(const single of [false,true]){
+  const g=build({type:'flat',back:'flat',width:1,depth:1,seed:1,single})
+  const pos=g.attributes.position
+  for(const flip of single?[false]:[false,true]){
+   for(const [inset,depth] of [[0,1.57156],[.5,1.57156],[1.60042,0]]){
+    for(const x of [.15+inset,25.25-inset])for(const y of [.15+inset,25.25-inset]){
+     const z=flip?7-depth:depth
+     assert.ok(Array.from({length:pos.count},(_,i)=>i).some(i=>
+      Math.hypot(pos.getX(i)-x,pos.getY(i)-y,pos.getZ(i)-z)<.00001))
+    }
+   }
+  }
+ }
+})
+
 test('reversible stone STL has planar cuts on both faces and closed cell seams',()=>{
  const g=build({type:'cobble',back:'dungeon',width:2,depth:1,seed:1})
  const file=new STLExporter().parse(new Mesh(g),{binary:true})
@@ -43,10 +59,11 @@ test('reversible stone STL has planar cuts on both faces and closed cell seams',
    const key=[x,y,z].join()
    if(!points.has(key))points.set(key,points.size)
    ids.push(points.get(key))
-   const limit=2-Math.min(x-.15,50.65-x,y-.15,25.25-y)*Math.tan(55*Math.PI/180)
+   const edge=Math.max(Math.abs(x%25.4-12.7),Math.abs(y-12.7))
+   const limit=1.57156-Math.max(0,12.05-edge)*Math.tan(55*Math.PI/180)
    const d=Math.min(z,7-z)
    assert.ok(d>=limit-.00005)
-   onPlane&&=Math.abs(d-limit)<.00005
+   onPlane&&=edge<=12.05001&&Math.abs(d-limit)<.00005
    upper&&=z>=5
    lower&&=z<=2
   }
