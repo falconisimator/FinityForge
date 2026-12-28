@@ -1,3 +1,5 @@
+import {prepareBatch} from './batch.js'
+import {sceneLibrary} from './scenes.js'
 import {thumbnail} from './sample.js'
 import {sceneView} from './scene-view.js'
 import {footprint,inside,covers,placement,restoreBoard,validSize} from './layout.js'
@@ -37,6 +39,16 @@ export function library({floors,pillars,names,current,open,exitPrint}){
  let mode='generator'
  const hint=text=>{$('sceneHint').textContent=text}
  const status=text=>{$('sceneSaved').textContent=text}
+ const scenes=sceneLibrary({read,write,status,snapshot:()=>view?.snapshot(),tiles:()=>tiles,board:()=>board,
+  load:next=>{
+   show('openScene')
+   commit(next)
+   erase=false;tools()
+  },
+  print:(data,name)=>prepareBatch(tiles,{board:data,name})
+ })
+ $('printScene').onclick=()=>prepareBatch(tiles,{board,name:'Current scene'})
+ $('printTiles').onclick=()=>prepareBatch(tiles,{selected})
  function choose(tile){
   selected=tile
   turn=0;flip=false;erase=false
@@ -53,7 +65,8 @@ export function library({floors,pillars,names,current,open,exitPrint}){
   $('flipPiece').setAttribute('aria-pressed',String(flip))
   $('erasePiece').setAttribute('aria-pressed',String(erase))
   $('undoScene').disabled=!history.length
-  $('clearScene').disabled=!board.items.length
+  $('printTiles').disabled=!tiles.length
+  $('printScene').disabled=$('clearScene').disabled=!board.items.length
   $('activePiece').textContent=erase?'Eraser':selected?selected.name+' · '+footprint(selected.design,turn).join(' × ')+' · '+turn*90+'°'+(flip?' · Reverse':''):'No tile selected'
   hint(erase?'Click a piece to remove it':selected?.missing?'Missing texture. Restore it in the generator.':selected?'Click a grid cell to place':'Save a tile in the generator to get started')
  }
@@ -96,7 +109,7 @@ export function library({floors,pillars,names,current,open,exitPrint}){
    if(history.length>50)history.shift()
   }
   board=next
-  status(write(boardKey,board)?'Saved on this device':'Storage unavailable · Session only')
+  status(write(boardKey,board)?'Draft autosaved':'Storage unavailable · Session only')
   refresh()
  }
  function hit(x,y){
@@ -132,7 +145,7 @@ export function library({floors,pillars,names,current,open,exitPrint}){
   window.scrollTo(0,0)
   if(workspace.hidden)return
   list()
-  if(mode==='myTiles')return
+  if(mode==='myTiles'){scenes.list();return}
   if(selected)$('savedTiles').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
   try{
    view??=sceneView($('boardView'),{inspect,click,error:hint,erasing:()=>erase})
@@ -170,6 +183,8 @@ export function library({floors,pillars,names,current,open,exitPrint}){
   else hint(text)
  }
  $('deleteDesign').onclick=()=>{
+  const used=scenes.using(selected.id)
+  if(used)return warn('This tile is used in the saved scene “'+used.name+'”. Remove it there first.')
   if(board.items.some(b=>b.id===selected.id))return warn('Erase this tile from the scene before deleting it.')
   if(!confirm('Delete “'+selected.name+'” from My tiles?'))return
   const next=tiles.filter(t=>t!==selected)
@@ -178,6 +193,7 @@ export function library({floors,pillars,names,current,open,exitPrint}){
   history.length=0
   selected=tiles[0]
   list();choose(selected)
+  if(mode==='myTiles')scenes.list()
  }
  $('saveTile').onclick=()=>{
   const {design}=current()
@@ -198,9 +214,9 @@ export function library({floors,pillars,names,current,open,exitPrint}){
    message.textContent='Choose a unique tile name.'
    return
   }
-  const {design,mesh,paint,filament}=current()
+  const {design,mesh,paint,reversePaint,filament}=current()
   const reversible=Object.hasOwn(floors,design.type)&&!design.single
-  const tile={id:crypto.randomUUID?.()||Date.now().toString(36),name,design:{...design},paint,filament,reversible}
+  const tile={id:crypto.randomUUID?.()||Date.now().toString(36),name,design:{...design},paint,reversePaint,filament,reversible}
   try{tile.image=thumbnail(mesh)}catch{}
   const next=[tile,...tiles]
   if(!write(tileKey,next)){

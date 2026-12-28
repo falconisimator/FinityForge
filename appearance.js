@@ -4,7 +4,8 @@ import {paintFloor} from './paint.js'
 
 const $=id=>document.getElementById(id)
 export function appearancePanel(textures,redrawMesh){
- let activeType
+ let activeType,backType,flipped=false
+ const paintKey=()=>flipped?'reversePaint-'+backType:'paint-'+activeType
  const paint={enabled:saved.paint?.enabled===true}
  const validColor=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)
  if(validColor(saved.filament))$('defaultFilament').value=saved.filament
@@ -29,7 +30,7 @@ export function appearancePanel(textures,redrawMesh){
  let paletteRequest
  async function suggestColors(){
   paletteRequest?.abort()
-  const key=activeType
+  const key=flipped?backType:activeType
   const visible=paint.enabled&&key in maps&&textures.hasSource(key)
   $('palette').hidden=!visible
   $('applyPalette').hidden=true
@@ -56,19 +57,28 @@ export function appearancePanel(textures,redrawMesh){
    if(!signal.aborted)$('paletteStatus').textContent='Texture colors unavailable. Choose colors below.'
   }
  }
- function restore(type,snapshot){
+ function palette(preset){
+  const color=id=>validColor(preset?.[id])?preset[id]:$(id).defaultValue
+  const coverage=preset?.coverage
+  return {base:color('base'),dry:color('dry'),
+   coverage:Number.isInteger(coverage)&&coverage>=0&&coverage<=100?coverage:Number($('amount').defaultValue)}
+ }
+ function restore(type,back,reverse,snapshot){
+  flipped=reverse
+  activeType=type
+  backType=back
   if(snapshot){
    paint.enabled=snapshot.paint.enabled
    remember('paint',{enabled:paint.enabled})
    remember('paint-'+type,snapshot.paint)
+   if(back)remember('reversePaint-'+back,snapshot.reversePaint||snapshot.paint)
    remember('filament-'+type,snapshot.filament===$('defaultFilament').value?undefined:snapshot.filament)
   }
-  activeType=type
   syncFilament()
-  const preset=saved['paint-'+activeType]
-  for(const id of ['base','dry'])$(id).value=validColor(preset?.[id])?preset[id]:$(id).defaultValue
-  const coverage=preset?.coverage
-  $('amount').value=Number.isInteger(coverage)&&coverage>=0&&coverage<=100?coverage:$('amount').defaultValue
+  const preset=palette(saved[paintKey()]||(flipped?saved['paint-'+backType]:null))
+  for(const id of ['base','dry'])$(id).value=preset[id]
+  $('amount').value=preset.coverage
+  $('paintLabel').textContent=flipped?'Reverse paint':'Paint preview'
   updatePaint(false)
   suggestColors()
  }
@@ -83,7 +93,7 @@ export function appearancePanel(textures,redrawMesh){
  }
  function savePaint(){
   updatePaint()
-  remember('paint-'+activeType,{base:paint.base,dry:paint.dry,coverage:paint.coverage})
+  remember(paintKey(),{base:paint.base,dry:paint.dry,coverage:paint.coverage})
  }
  $('paintToggle').onclick=()=>{
   paint.enabled=!paint.enabled
@@ -92,6 +102,14 @@ export function appearancePanel(textures,redrawMesh){
   suggestColors()
  }
  for(const id of ['base','dry','amount'])$(id).oninput=savePaint
- const snapshot=()=>({paint:{...paint},filament:$('tileFilament').value})
- return {restore,snapshot,apply:mesh=>paintFloor(mesh,paint,$('tileFilament').value)}
+ function snapshot(){
+  const front=flipped?palette(saved['paint-'+activeType]):paint
+  const reverse=flipped?paint:palette(saved['reversePaint-'+backType]||saved['paint-'+backType])
+  return {paint:{...front,enabled:paint.enabled},reversePaint:backType?{...reverse}:undefined,filament:$('tileFilament').value}
+ }
+ function apply(mesh){
+  const {paint,filament,reversePaint}=snapshot()
+  paintFloor(mesh,paint,filament,reversePaint)
+ }
+ return {restore,snapshot,apply}
 }

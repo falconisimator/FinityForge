@@ -25,7 +25,7 @@ export function sceneView(host,{inspect,click,error,erasing}){
  cursor.renderOrder=10
  world.add(new T.HemisphereLight(0xfffcf8,0xc0c7d2,1.9),light,base,lines,pieces,cursor)
  const cache=new Map()
- let board,tiles,down,loading=false,active=false
+ let board,tiles,down,loading=false,active=false,ready
  function render(){
   if(active)renderer.render(world,camera)
  }
@@ -81,7 +81,7 @@ export function sceneView(host,{inspect,click,error,erasing}){
     try{
      if(tile.missing)throw Error('Missing map')
      const mesh=await designMesh(tile.design)
-     paintFloor(mesh,tile.paint,tile.filament)
+     paintFloor(mesh,tile.paint,tile.filament,tile.reversePaint||tile.paint)
      if(active&&board.items.some(b=>b.id===tile.id))cache.set(tile.id,mesh)
      else{mesh.geometry.dispose();mesh.material.dispose()}
     }catch{
@@ -115,7 +115,7 @@ export function sceneView(host,{inspect,click,error,erasing}){
   }
   base.visible=!board.items.some(b=>b.plate)
   draw()
-  load()
+  if(!loading)ready=load()
  }
  const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,0,1),7.1)
  function cell(e){
@@ -160,5 +160,37 @@ export function sceneView(host,{inspect,click,error,erasing}){
   cache.clear()
   renderer.renderLists.dispose()
  }
- return {update,home,close}
+ async function snapshot(){
+  await ready
+  if(!active||pieces.children.length!==board.items.length)return
+  // Fit the entire scene irrespective of editor zoom, pan or display aspect.
+  const eye=new T.OrthographicCamera(-1,1,1,-1,.1,2200)
+  eye.up.set(0,0,1)
+  eye.position.set(310,-465,590)
+  eye.lookAt(0,0,0)
+  eye.updateMatrixWorld()
+  const bounds=new T.Box3()
+  for(const obj of [lines,...pieces.children]){
+   obj.updateMatrixWorld()
+   obj.geometry.computeBoundingBox()
+   const matrix=eye.matrixWorldInverse.clone().multiply(obj.matrixWorld)
+   bounds.union(obj.geometry.boundingBox.clone().applyMatrix4(matrix))
+  }
+  const center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3())
+  const half=.54*Math.max(size.y,size.x/1.8)
+  eye.top=center.y+half;eye.bottom=center.y-half
+  eye.left=center.x-1.8*half;eye.right=center.x+1.8*half
+  eye.updateProjectionMatrix()
+  const visible=cursor.visible
+  cursor.visible=false
+  try{
+   renderer.setSize(450,250,false)
+   renderer.render(world,eye)
+   const image=document.createElement('canvas')
+   image.width=450;image.height=250
+   image.getContext('2d').drawImage(canvas,0,0,450,250)
+   return image.toDataURL('image/webp',.84)
+  }finally{cursor.visible=visible;resize()}
+ }
+ return {update,home,close,snapshot}
 }

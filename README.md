@@ -4,7 +4,7 @@ A browser-based generator for 3D printable tabletop terrain on a 25.4 mm grid. A
 
 [Open FinityForge](https://finityforge.eu/)
 
-Choose a floor in the library, set the grid size and reverse surface, and use the flip button to inspect both faces. Drag to orbit and scroll to zoom. The preview and STL use the same mesh. Preview shading is not included in the STL.
+Choose a floor in Tile generator and set its grid size. Use **Flip tile** to edit the reverse. Selecting a floor in the sidebar or texture browser changes the visible face. The Reverse face dropdown also works from the front. Drag to orbit and scroll to zoom. The preview and STL use the same mesh. Preview shading is not included in the STL.
 
 ## My tiles and Scene builder
 
@@ -15,7 +15,14 @@ Open **Scene builder** and choose a saved tile on the left. Click a grid cell to
 - The grid starts at 6 × 6 and can be resized from 1 to 12 cells on either axis. Each cell represents 25.4 mm.
 - Baseplates occupy a separate layer under floors and structures. Terrain pieces cannot overlap. The parts list counts whole pieces.
 - Use Erase to remove one piece, Undo to restore a previous edit, or Clear to empty the board. Remove a piece from the scene before deleting its configuration. Saved configurations keep their imported textures in use.
-- One scene autosaves locally. The library and scene belong to this browser and site. Clearing site data removes them. Scene placement is for planning. Export individual pieces from the generator.
+- The working layout autosaves as a draft. Choose **Save scene** to create a named snapshot. In **Library → My scenes**, load a snapshot to edit it or start a new scene. Save under another name for a copy. Replacing an existing name requires confirmation.
+- Loading a scene replaces the working draft. Undo can return to the previous layout during the session. Saved layouts keep their tiles in use. Delete or update referencing scenes before deleting those tiles. All data is local to this browser and site. Clearing site data removes it.
+
+## Batch printing
+
+Choose **Prepare print** on a saved scene or in Scene builder for counts including baseplates. The **My tiles** button for preparing prints starts with one copy of the selected design and zero of the others. Set how many copies of each tile you want and which side goes down. Rotating or flipping a design in a scene does not create another print type.
+
+Enter usable bed dimensions and spacing in millimetres. Defaults are 220 × 220 mm with 5 mm gaps. Allow room for brims and excluded areas. **Arrange plates** lays out the oriented bounding boxes in rows. Select each plate to download its binary STL. Complex batches may be split across additional plates to limit memory use. The top view shows footprints. Use the generator for individual overhang analysis and your slicer for print verification and G-code.
 
 ## Surface controls
 
@@ -49,7 +56,7 @@ Set **Global default** to change the preview color for all floors, structures an
 
 ## Paint preview
 
-Turn on **Paint preview** in floor settings to choose a base coat and drybrush color. Coverage controls how strongly raised details pick up the drybrush. The base coat covers the primary face down to the bottom of its bevel. Walls and the reverse retain the filament color. Each primary floor texture remembers its own colors and coverage in this browser. The preview switch applies across floors. Resetting a tile keeps your paint and print preferences. Print analysis and STL exports ignore paint.
+Turn on **Paint preview** in floor settings to choose a base coat and drybrush color. Coverage controls how strongly raised details pick up the drybrush. Each face is painted down to the bottom of its bevel. Walls and single-sided undersides retain the filament color. Flip a reversible tile to change the reverse paint and get color suggestions for its texture. Front and reverse colors and coverage are saved independently by texture, including when both faces use the same material. The preview switch applies across floors. Resetting a tile keeps your paint and print preferences. Print analysis and STL exports ignore paint.
 
 For ambientCG textures, **Use suggested colors** applies a pair derived from darker and lighter regions of the color map. The preview uses a local ZIP color image when available or fetches the ambientCG color preview on first use and caches the pair. Suggestions leave your custom colors untouched until you apply them.
 

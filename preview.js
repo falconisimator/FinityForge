@@ -10,6 +10,11 @@ export const orientations={
  '3':'Back edge (+Y) down','4':'Left edge (−X) down',
  F1:'Front face (+Z) down',F2:'Back face (−Z) down'
 }
+export function bedFor(group,preferred){
+ if(typeof preferred==='string'&&Object.hasOwn(orientations,preferred))return preferred
+ return group==='floor'?'1':group==='stairs'?'4':'F2'
+}
+
 export function orient(obj,side){
  const half=Math.PI/2
  if(side==='F1'||side==='F2')obj.rotation.set(side==='F1'?Math.PI:0,0,0)

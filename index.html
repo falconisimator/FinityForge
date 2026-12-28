@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinityForge · Tile Generator</title>
-<link rel="stylesheet" href="style.css?v=bab14290a511">
+<link rel="stylesheet" href="style.css?v=58dc679041ab">
 <link rel="icon" href="logo.svg">
 </head>
 <body>
@@ -164,10 +164,44 @@
   <div class="row"><button type="button" id="cancelTile">Cancel</button><button class="primary">Save tile</button></div>
  </form>
 </dialog>
+<dialog id="sceneDialog" class="projectDialog" aria-labelledby="sceneHeading">
+ <form id="sceneForm">
+  <h2 id="sceneHeading">Save scene to library</h2>
+  <label>Scene name<input id="sceneName" maxlength="60" required autocomplete="off"></label>
+  <p class="map-help">Use a new name to save a copy. Existing scenes stay unchanged until you replace them.</p>
+  <p id="sceneMessage" role="status"></p>
+  <div class="row"><button id="cancelScene" type="button">Cancel</button><button class="primary">Save scene</button></div>
+ </form>
+</dialog>
+<dialog id="batchDialog" class="projectDialog" aria-labelledby="batchTitle">
+ <div class="row"><h2 id="batchTitle">Prepare print</h2><button id="closeBatch">Close</button></div>
+ <p class="map-help" id="batchSource"></p>
+ <form id="batchForm">
+  <div id="batchRows"></div>
+  <div class="row" id="bedSize">
+   <label>Usable width (mm)<input type="number" id="bedWidth" value="220" required min="20" max="2000"></label>
+   <label>Depth (mm)<input type="number" id="bedDepth" value="220" required min="20" max="2000"></label>
+   <label>Gap (mm)<input type="number" id="bedGap" value="5" min="1" max="50" step="0.5" required></label>
+  </div>
+  <div class="row"><b id="batchTotal"></b><button class="primary" id="arrange">Arrange plates</button></div>
+ </form>
+ <div id="platePlan" hidden>
+  <div class="row"><button id="adjustBatch">← Quantities</button><select id="plateIndex" aria-label="Print plate"></select></div>
+  <div id="plateBody"><canvas id="plateMap" width="640" height="640"></canvas><div id="plateLegend"></div></div>
+  <p class="map-help">Top view. Check brim clearance, supports and printer limits in your slicer.</p>
+  <button id="downloadPlate" class="primary">Download plate STL</button>
+ </div>
+ <p id="batchStatus" role="status"></p>
+</dialog>
 <div id="builder" hidden>
  <div id="sceneBody">
   <div id="palettePanel">
-   <div class="row"><h2>My tiles</h2><button id="addDesign">+ New tile</button></div>
+   <div id="myScenes">
+    <div class="row"><h2>My scenes</h2><button id="newScene">+ New scene</button></div>
+    <div id="sceneCards"></div>
+    <p id="emptyScenes" class="map-help">Build a layout in Scene builder, then choose Save scene.</p>
+   </div>
+   <div class="row" id="myTileHeading"><h2>My tiles</h2><button class="primary" id="printTiles">Prepare print</button><button id="addDesign">+ New tile</button></div>
    <div id="savedTiles"></div>
    <p id="libraryStatus" role="status"></p>
    <p class="map-help" id="emptyLibrary">Start in the generator. Choose a tile, set its size and colors, then select Save to library.</p>
@@ -181,6 +215,8 @@
    <div id="sceneHint" role="status"></div>
   </div>
   <div id="scenePanel">
+   <h2 id="currentScene" hidden></h2>
+   <div id="sceneActions"><button id="saveScene">Save scene</button><button class="primary" id="printScene">Prepare print</button></div>
    <div id="sceneSaved" role="status"></div>
    <h2>Grid</h2>
    <div class="row" id="boardSize">
@@ -202,5 +238,5 @@
   </div>
  </div>
 </div>
-<script src="site.js?v=ae87aff48a21" defer></script>
+<script src="site.js?v=5898d65ec2c9" defer></script>
 </body></html>

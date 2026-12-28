@@ -10,7 +10,7 @@ import {pillars} from './structures.js'
 import {designMesh} from './model.js'
 import {textureBrowser} from './textures.js'
 import thumbs from './thumbs.js'
-import {preview,orient,orientations} from './preview.js'
+import {preview,orient,orientations,bedFor} from './preview.js'
 import {appearancePanel} from './appearance.js'
 
 const $=id=>document.getElementById(id)
@@ -51,7 +51,7 @@ for(const [group,list] of Object.entries(categories)){
  }
  const groupTiles=document.createElement('div')
  groupTiles.className='tileGroup'
- for(const key of Object.keys(list))groupTiles.append(tileButton(key,selectType))
+ for(const key of Object.keys(list))groupTiles.append(tileButton(key,chooseType))
  $('library').append(groupTiles)
 }
 function refreshShortcuts(){
@@ -61,7 +61,7 @@ function refreshShortcuts(){
  ).slice(0,3)
  shortcuts.replaceChildren(...top.map(key=>{
   const b=tileButton(key,chooseTexture)
-  b.setAttribute('aria-current',String(p?.type===key))
+  b.setAttribute('aria-current',String((flipped?p?.back:p?.type)===key))
   return b
  }))
 }
@@ -73,7 +73,7 @@ function recordUse(key){
 }
 function chooseTexture(key){
  recordUse(key)
- selectType(key)
+ chooseType(key)
 }
 let collection
 const textures=textureBrowser({
@@ -86,6 +86,7 @@ const textures=textureBrowser({
  remove({key}){
   forgetMap(key)
   delete saved['paint-'+key]
+  delete saved['reversePaint-'+key]
   delete saved['palette-'+key]
   delete saved['filament-'+key]
   delete floors[key];delete names[key]
@@ -178,7 +179,11 @@ function present(){
 controls?.addEventListener('change',()=>{if(mesh)present()})
 $('home').onclick=home
 $('grid').onclick=()=>{$('grid').setAttribute('aria-pressed',String(grid.visible=!grid.visible));if(mesh)present()}
-$('flip').onclick=()=>{$('flip').setAttribute('aria-pressed',String(flipped=!flipped));if(mesh)present()}
+$('flip').onclick=()=>{
+ flipped=!flipped
+ syncFace()
+ if(mesh){appearance.apply(mesh);present()}
+}
 for(const [id,k] of [['in',1.22],['out',1/1.22]])$(id).onclick=()=>{camera.zoom=T.MathUtils.clamp(camera.zoom*k,.42,40);resize()}
 
 const group=type=>Object.hasOwn(floors,type)?'floor':type
@@ -196,6 +201,20 @@ $('sides').onclick=()=>setSingle(!p.single)
 for(const button of document.querySelectorAll('[data-side]')){
  button.onclick=()=>setSingle(button.dataset.side==='0')
 }
+function chooseType(type){
+ if(!print&&flipped&&Object.hasOwn(floors,type)){
+  p.back=type
+  syncFace()
+  settings();update()
+ }else selectType(type)
+}
+function syncFace(snapshot){
+ const key=flipped?p.back:p.type
+ for(const el of document.querySelectorAll('#library button'))el.setAttribute('aria-current',String(el.dataset.type===key))
+ $('flip').setAttribute('aria-pressed',String(flipped))
+ $('name').textContent=names[key]+(flipped?' · Reverse':'')
+ appearance.restore(p.type,!p.single&&p.type in floors?p.back:null,flipped,snapshot)
+}
 function selectType(type,reset=false,snapshot){
  if(print)leavePrint()
  p=tileSettings(type,{floors,pillars},reset?{}:saved[group(type)])
@@ -204,11 +223,9 @@ function selectType(type,reset=false,snapshot){
   remember('single',false)
  }
  p.single=$('sides').getAttribute('aria-checked')==='false'
- document.querySelectorAll('#library button').forEach(el=>el.setAttribute('aria-current',el.dataset.type===type))
- flipped=false;$('flip').setAttribute('aria-pressed','false')
+ flipped=false
  $('flip').hidden=!(type in floors)||Boolean(p.single)
- $('name').textContent=names[type]
- appearance.restore(type,snapshot)
+ syncFace(snapshot)
  settings();update(true)
 }
 $('reset').onclick=()=>selectType(p.type,true)
@@ -252,7 +269,10 @@ function settings(){
    const key=el.dataset.key
    if(el.tagName==='SELECT')p[key]=el.value
    else p[key]+=Number(el.dataset.step)
-   if(key==='back'&&Object.hasOwn(maps,p.back))recordUse(p.back)
+   if(key==='back'){
+    if(Object.hasOwn(maps,p.back))recordUse(p.back)
+    syncFace()
+   }
    settings();update()
    const selector=el.title?'[aria-label="'+el.title+'"]':'select[data-key="'+key+'"]'
    document.querySelector(selector)?.focus({preventScroll:true})
@@ -323,8 +343,8 @@ function enterPrint(){
  $('save').innerHTML=icon('Download')+'Download STL'
  $('printActions').append($('save'))
  mesh.visible=false
- const bed=saved['bed-'+group(p.type)]
- place(typeof bed==='string'&&Object.hasOwn(orientations,bed)?bed:p.type in floors?'1':p.type==='stairs'?'4':'F2')
+ const key=group(p.type)
+ place(bedFor(key,saved['bed-'+key]))
 }
 function leavePrint(){
  clearPreview()

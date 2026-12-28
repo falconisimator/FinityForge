@@ -21,9 +21,9 @@ export function paletteFromPixels(rgba){
 }
 
 // Sample local peaks at three brush sizes once per mesh. Negative values
-// leave walls and the reverse untouched. Zero receives only the base coat.
-function brushMask(g){
- const {faces,bevels}=g.userData.paint
+// leave vertices outside this face untouched. Zero receives only the base coat.
+function brushMask(g,{faces,bevels},direction){
+ const peak=direction===1?g.boundingBox.max.z:g.boundingBox.min.z
  const pos=g.attributes.position
  const mask=new Float32Array(pos.count).fill(-1)
  for(const {start,m} of faces){
@@ -36,8 +36,8 @@ function brushMask(g){
     if(j>=r){sum+=pos.getZ(k-r*m);count++}
     if(j+r<m){sum+=pos.getZ(k+r*m);count++}
    }
-   const ridge=Math.max(0,z-sum/count)
-   const top=Math.max(0,1-(g.boundingBox.max.z-z)/.9)
+   const ridge=Math.max(0,direction*(z-sum/count))
+   const top=Math.max(0,1-direction*(peak-z)/.9)
    mask[k]=Math.min(1,ridge*3.1+top*top*.36)*(.87+.12*Math.sin(k*48.633))
   }
  }
@@ -45,25 +45,31 @@ function brushMask(g){
  return mask
 }
 
-export function paintFloor(mesh,{enabled,base,dry,coverage},filament=0xffffff){
+export function paintFloor(mesh,paint,filament=0xffffff,reversePaint){
  const g=mesh.geometry,state=g.userData.paint
  mesh.material.color.set(filament)
  if(!state)return
  const rgb=g.attributes.color
- if(!enabled){
+ if(!paint.enabled){
   if(state.original){rgb.array.set(state.original);rgb.needsUpdate=true}
   return
  }
  state.original??=rgb.array.slice()
- state.mask??=brushMask(g)
- // Use vertex colors alone when painted so even black filament leaves
- // the base coat and drybrush colors intact.
- const a=new Color(base),b=new Color(dry),c=new Color(),plastic=mesh.material.color.clone()
+ state.mask??=brushMask(g,state,1)
+ const back=reversePaint&&state.reverse.faces.length?state.reverse:null
+ if(back)back.mask??=brushMask(g,back,-1)
+ // Keep plastic tint separate from both painted faces.
+ const c=new Color(),plastic=mesh.material.color.clone()
  mesh.material.color.set(0xffffff)
+ function brush({base,dry,coverage}){
+  const a=new Color(base),b=new Color(dry)
+  return weight=>c.copy(a).lerp(b,Math.min(1,weight*coverage*.0135))
+ }
+ const front=brush(paint),reverse=back&&brush(reversePaint)
  for(let k=0;k<state.mask.length;k++){
-  const weight=state.mask[k]
-  if(weight<0)c.fromArray(state.original,3*k).multiply(plastic)
-  else c.copy(a).lerp(b,Math.min(1,weight*coverage*.0135))
+  if(state.mask[k]>=0)front(state.mask[k])
+  else if(back&&back.mask[k]>=0)reverse(back.mask[k])
+  else c.fromArray(state.original,3*k).multiply(plastic)
   rgb.setXYZ(k,c.r,c.g,c.b)
  }
  rgb.needsUpdate=true

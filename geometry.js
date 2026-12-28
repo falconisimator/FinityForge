@@ -4,7 +4,7 @@ import {maps,patch,continuousTop,relief,mix} from './surfaces.js'
 
 export function build({type,width,depth,back,seed,scale=1,verticalScale=1,straight,single=false,frontPixels}){
  const pos=[],rgb=[],idx=[]
- const faces=[],bevels=[]
+ const faces=[],bevels=[],reverse={faces:[],bevels:[]}
  function point(x,y,z,c=1){
   pos.push(x,y,z);rgb.push(c,c,c)
   return pos.length/3-1
@@ -110,7 +110,9 @@ export function build({type,width,depth,back,seed,scale=1,verticalScale=1,straig
     continue
    }
    const step=2*face/size,m=size+1,start=pos.length/3
-   if(!flip)faces.push({start,m})
+   const cuts=flip?reverse.bevels:bevels
+   const grids=flip?reverse.faces:faces
+   grids.push({start,m})
    const tileSeed=seed+31*i+421*j
    const z=kind in maps?patch(kind,tileSeed,scale,size,1,1,flip?undefined:frontPixels):new Float64Array(m*m)
    if(!(kind in maps))for(let b=0;b<=size;b++)for(let a=0;a<=size;a++)
@@ -130,7 +132,7 @@ export function build({type,width,depth,back,seed,scale=1,verticalScale=1,straig
     const k=b*m+a,d=Math.max(0,z[k]-min)
     const cut=seat*(1-Math.min(a,b,size-a,size-b)/margin)
     delta[k]=d-cut
-    if(!flip&&d<=cut)bevels.push(start+k)
+    if(d<=cut)cuts.push(start+k)
     const h=Math.max(cut,d)
     point(xs[a],ys[b],flip?h:7-h,d<=cut?1:Math.max(.32,1-.48*d*d))
    }
@@ -146,7 +148,7 @@ export function build({type,width,depth,back,seed,scale=1,verticalScale=1,straig
     const u=mix(pos[A],pos[B],f),v=mix(pos[A+1],pos[B+1],f)
     const h=mix(Math.max(0,z[a]-min),Math.max(0,z[b]-min),f)
     const id=f<.0001?start+a:f>.9999?start+b:point(u,v,flip?h:7-h)
-    if(!flip)bevels.push(id)
+    cuts.push(id)
     crossings.set(key,id)
     return id
    }
@@ -182,6 +184,6 @@ export function build({type,width,depth,back,seed,scale=1,verticalScale=1,straig
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
  g.setIndex(idx)
- if(!plate)g.userData.paint={faces,bevels}
+ if(!plate)g.userData.paint={faces,bevels,reverse}
  return g
 }

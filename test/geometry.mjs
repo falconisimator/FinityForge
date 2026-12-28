@@ -149,3 +149,18 @@ test('single floors have a closed 0.4 mm top chamfer and no internal bevel',()=>
   assert.ok([...edges.values()].every(v=>v===0))
  }
 })
+
+test('reverse paint uses outward peaks, independent bevel colors and unchanged geometry',()=>{
+ const g=build({type:'cobble',back:'dungeon',width:1,depth:1,seed:1}).center()
+ const mesh=new Mesh(g)
+ const {color,position}=g.attributes,original=position.array.slice()
+ const front={enabled:true,base:'#ff0000',dry:'#0000ff',coverage:100}
+ const back={base:'#00ff00',dry:'#0000ff',coverage:100}
+ paintFloor(mesh,front,'#000000',back)
+ const {bevels,reverse}=g.userData.paint
+ assert.ok(reverse.bevels.length>0)
+ for(const i of reverse.bevels)assert.deepEqual([color.getX(i),color.getY(i),color.getZ(i)],[0,1,0])
+ for(const i of bevels)assert.deepEqual([color.getX(i),color.getY(i),color.getZ(i)],[1,0,0])
+ assert.ok(reverse.mask.some((weight,i)=>weight>0&&color.getZ(i)>0))
+ assert.deepEqual(position.array,original)
+})
