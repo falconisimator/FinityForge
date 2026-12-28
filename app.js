@@ -4,7 +4,8 @@ import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
 import {Printer,Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink} from 'lucide'
 import {maps,prepareMaps,floors as original,pillars,build,feature} from './geometry.js'
 import thumbs from './thumbs.js'
-import {preview,orient,orientations} from './preview.js'
+import {preview,orient,orientations,checkSide} from './preview.js'
+import {rankSides} from './orientation.js'
 
 const $=id=>document.getElementById(id)
 function icon(name){
@@ -213,11 +214,45 @@ for(const [id,title] of Object.entries(orientations)){
  btn.onclick=()=>place(id)
  $('orientations').append(btn)
 }
+let comparison,sideWorker
+function stopChecks(){
+ sideWorker?.terminate()
+ sideWorker=null
+}
+function suggest(){
+ if(!comparison||Object.keys(comparison.results).length!==4)return
+ const ranked=rankSides(comparison.results,limit('spanLimit'),limit('leverLimit'))
+ const first=ranked[0]
+ const tied=ranked.filter(r=>r.empty===first.empty&&r.loose===first.loose&&r.red===first.red&&r.risk===first.risk)
+ const best=tied.find(r=>r.id===side)||first
+ $('sideStatus').textContent=tied.length===4?'All four sides tied':tied.length>1?'Best sides '+tied.map(r=>r.id).join(', '):'Best side · '+best.id
+ $('useSide').hidden=side===best.id
+ $('useSide').textContent='Use side '+best.id
+ $('useSide').onclick=()=>place(best.id)
+ $('sideReason').textContent=(best.empty?'Incomplete preview · ':'')+(best.loose?best.loose+' unanchored · ':'')+
+  best.steepPercent.toFixed(1)+'% above 45° · Longest bridge '+best.span.toFixed(2)+' mm · Lever '+best.lever.toFixed(2)+' mm'
+}
+function compareNext(){
+ const {settings,results}=comparison
+ const id=['1','2','3','4'].find(key=>!results[key])
+ if(!id){suggest();return}
+ $('sideStatus').textContent='Checking sides · '+Object.keys(results).length+' of 4 complete'
+ const fail=()=>{$('sideStatus').textContent='Side comparison unavailable'}
+ try{
+  sideWorker=checkSide(mesh,id,settings,result=>{
+   sideWorker=null
+   results[id]=result
+   compareNext()
+  },fail)
+ }catch(e){fail()}
+}
 function clearPreview(){
+ stopChecks()
  clearTimeout(timer)
  if(print){scene.remove(print.object);print.dispose();print=null}
 }
 function enterPrint(){
+ comparison=null
  oldView={span,scale:contact.scale.clone(),camera:camera.position.clone(),target:controls?.target.clone(),zoom:camera.zoom,size:$('size').textContent}
  document.body.classList.add('printing')
  $('editor').hidden=true
@@ -275,6 +310,11 @@ function showLayers(on){
 $('modelMode').onclick=()=>showLayers(false)
 $('layersMode').onclick=()=>showLayers(true)
 function analyze(newOrientation=false){
+ stopChecks()
+ $('suggestion').hidden=!(p.type in floors)
+ $('useSide').hidden=true
+ $('sideReason').textContent=''
+ $('sideStatus').textContent='Waiting for preview…'
  const fraction=newOrientation===true?1:Number($('cut').value)/Number($('cut').max)
  clearTimeout(timer)
  print.stop()
@@ -290,8 +330,12 @@ function analyze(newOrientation=false){
  $('notice').textContent=error?'Check print settings':'Analyzing layers…'
  print.object.visible=false
  render()
- if(error)return
- const fail=()=>{$('notice').textContent='Preview unavailable. Try changing the print settings.'}
+ if(error){$('suggestion').hidden=true;return}
+ const settings={nozzle,layer,width}
+ const key=JSON.stringify(settings)
+ if(comparison?.key!==key)comparison={key,settings,results:{}}
+ suggest()
+ const fail=()=>{$('suggestion').hidden=true;$('notice').textContent='Preview unavailable. Try changing the print settings.'}
  timer=setTimeout(()=>{
   try{
    print.analyze(nozzle,layer,width,({layers,weak,printed})=>{
@@ -303,6 +347,11 @@ function analyze(newOrientation=false){
     bridgeSummary()
     print.object.visible=true
     $('cut').oninput()
+    if(p.type in floors){
+     const {empty,total,steep,weakLength,runs}=printed
+     if(side.length===1)comparison.results[side]={empty,total,steep,weakLength,runs}
+     compareNext()
+    }
    },fail,percent=>{$('notice').textContent='Building layers… '+percent+'%'})
   }catch(e){console.error(e);fail()}
  },100)
@@ -353,7 +402,7 @@ for(const btn of $('metrics').children)btn.onclick=()=>{
  render()
 }
 for(const field of [$('spanLimit'),$('leverLimit')]){
- field.oninput=()=>{applyMetric();bridgeSummary();render()}
+ field.oninput=()=>{applyMetric();bridgeSummary();suggest();render()}
  field.onchange=()=>{if(!field.validity.valid)field.value=field.defaultValue}
 }
 $('cut').oninput=()=>{

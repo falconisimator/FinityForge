@@ -4,6 +4,45 @@ import {BoxGeometry} from 'three'
 import {layerBuilder,loops,footprint} from '../layers.js'
 import {slice} from '../slice.js'
 import {classify,sampleLoop} from '../bridges.js'
+import {rankSides} from '../orientation.js'
+import {build} from '../geometry.js'
+
+test('side comparison penalizes overhangs, long bridges and unanchored loops',()=>{
+ const side=(steep,span,loose=0)=>({total:100,steep,weakLength:0,empty:0,runs:[{span,lever:0,loose}]})
+ const results={1:side(20,0),2:side(1,6),3:side(0,0,1),4:side(40,0)}
+ assert.deepEqual(rankSides(results,5,1).map(s=>s.id),['2','1','4','3'])
+ assert.equal(rankSides(results,3,1)[0].id,'1')
+})
+
+test('background side checks match the rendered layers',()=>{
+ const run=summaryOnly=>{
+  const b=layerBuilder({width:.4,nozzle:.4,layer:.12,height:.36,summaryOnly})
+  b.add(0,[...rect(3,4),...rect(3,4,5,0)],.06)
+  b.add(1,rect(8,4),.18)
+  b.add(2,rect(8,4,.3),.30)
+  const {runs,empty,total,weakLength,steep}=b.finish()
+  return {runs,empty,total,weakLength,steep}
+ }
+ assert.deepEqual(run(true),run(false))
+})
+
+test('single floors have a closed 0.4 mm top chamfer and no internal bevel',()=>{
+ for(const type of ['flat','squares']){
+  const g=build({type,width:2,depth:1,back:'flat',single:true,seed:1})
+  const points=[],edges=new Map()
+  const pos=g.attributes.position
+  for(let i=0;i<pos.count;i++)points.push([pos.getX(i),pos.getY(i),pos.getZ(i)].map(x=>Math.round(x*10000)).join())
+  const seam=type==='squares'?65500:70000 // retain the 0.45 mm grout
+  for(const p of ['1500,1500,66000','5500,5500,70000','254000,5500,'+seam,'254000,1500,'+(seam-4000)])assert.ok(points.includes(p),p)
+  const ids=g.index.array
+  for(let i=0;i<ids.length;i++){
+   const a=points[ids[i]],b=points[ids[i%3===2?i-2:i+1]]
+   const key=a<b?a+'|'+b:b+'|'+a
+   edges.set(key,(edges.get(key)||0)+(a<b?1:-1))
+  }
+  assert.ok([...edges.values()].every(v=>v===0))
+ }
+})
 
 function rect(w,h,x=0,y=0){
  return [[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]]

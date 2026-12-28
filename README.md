@@ -14,11 +14,13 @@ The four [CC0 ambientCG](https://docs.ambientcg.com/license/) displacement maps 
 
 ## Tile type
 
-Double-sided floors have tapered edges on both faces. Use the orange Flip tile button to inspect the reverse. Single-sided floors keep the same tapered underside with a smooth bottom. Their vertical sides carry the top texture to the full footprint. An ambientCG texture spans the entire single-sided grid.
+Double-sided floors have tapered edges on both faces. Use the orange Flip tile button to inspect the reverse. Single-sided floors keep the same tapered underside with a smooth bottom. A 0.4 mm chamfer at 45 degrees follows the textured top around the outside edge only. An ambientCG texture spans the entire single-sided grid.
 
 ## Prepare Print
 
 Choose **Prepare Print** to put a floor on side 1. Sides 1–4 put the front, right, back or left edge down. F1 places the primary texture on the bed and F2 places the reverse on the bed. The processing panel defaults to a 0.4 mm nozzle and 0.2 mm layers. Use **Edit tile** to return without losing the design.
+
+For floors, the preview checks sides 1 through 4 in the background. Use the suggested side or keep your selection. F1 and F2 remain manual. The estimate favors fewer missing preview layers, then fewer unanchored loops, then fewer layers reaching a red bridge or lever warning. To break ties it adds the lengths above 45 degrees and below 50% overlap, plus the squared longest span and twice the squared longest lever per layer, each divided by its warning limit. This heuristic does not model bed adhesion or cooling.
 
 **Layers** shows one outer loop per island. Each horizontal section is sampled at mid-height and inset by half the extrusion width. The preview sweeps a single round bead along the exterior path, leaving the center open. It omits inner walls, separate hole perimeters, infill and solid skins. The last layer can be shorter to match the design height.
 

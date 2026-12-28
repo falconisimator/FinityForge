@@ -101,6 +101,9 @@ label select{margin-top:9px}
 #orientations{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #orientations button{height:39px;border:1px solid #d9dbdd;font-size:13px}
 #orientations [aria-pressed=true]{border-color:var(--accent);color:#bf420d}
+#suggestion{background:#f2f6f5;padding:10px 12px;border-radius:8px;margin-top:10px;font-size:13px;font-weight:600;line-height:1.55}
+#useSide{color:#ae3c09;text-decoration:underline;font-size:13px;margin-left:6px;padding:0}
+#sideReason{font-size:12px;font-weight:400;color:#45535a}
 #processing input{font:inherit;accent-color:var(--accent)}
 #processing input[type=number]{margin-left:auto;width:80px;text-align:right;padding:8px;border-radius:7px;border:1px solid #d9dbdd}
 #processing input:invalid{border-color:#d23f31}

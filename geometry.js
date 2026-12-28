@@ -175,16 +175,25 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
   }
   if(single){
    const start=pos.length/3,m=n+1
+   // Inset only the outside of the assembled floor. Match each textured
+   // edge vertex with a wall vertex 0.4 mm lower for a 45 degree chamfer.
+   const bevel=.4, inset=bounds.map((b,k)=>outer[k]?b-bevel:b)
    for(let b=0;b<=n;b++)for(let a=0;a<=n;a++){
     const d=topDepth(i*n+a,j*n+b)
-    const id=point(x+mix(-bounds[3],bounds[1],a/n),y+mix(-bounds[0],bounds[2],b/n),7-d,Math.max(.32,1-.48*d*d))
+    const id=point(x+mix(-inset[3],inset[1],a/n),y+mix(-inset[0],inset[2],b/n),7-d,Math.max(.32,1-.48*d*d))
     if(a&&b)quad(id-m-1,id-m,id,id-1)
    }
    const ends=[start,start+n,start+m*m-1,start+n*m]
-   // Keep surface shading out of the vertical walls.
+   const rim=[]
    for(let k=0;k<4;k++)for(let t=0;t<n;t++){
     const v=3*(ends[k]+t*[1,m,-1,-m][k])
-    high.push(point(pos[v],pos[v+1],pos[v+2]))
+    rim.push(point(pos[v],pos[v+1],pos[v+2]))
+    const w=3*low[high.length]
+    high.push(point(pos[w],pos[w+1],pos[v+2]-bevel))
+   }
+   for(let t=0;t<rim.length;t++)if(outer[Math.floor(t/n)]){
+    const q=(t+1)%rim.length
+    quad(high[t],high[q],rim[q],rim[t])
    }
   }
   for(let t=0;t<low.length;t++)if(outer[Math.floor(t/n)]){

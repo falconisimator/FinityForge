@@ -1,6 +1,6 @@
 // Self-contained so the static site and the offline HTML can run it in a worker.
 // Input: bed-aligned, non-indexed triangle positions in millimetres.
-export function slice({xyz,nozzle,width=nozzle,layer,height},onLayer){
+export function slice({xyz,nozzle,width=nozzle,layer,height,summaryOnly=false},onLayer){
  const count=xyz.length/9, layers=Math.ceil((height-1e-5)/layer)
  const first=Array.from({length:layers},()=>[]),last=Array.from({length:layers+1},()=>[])
  const angles=new Float32Array(count),shifts=new Float32Array(count),weight=new Float32Array(count)
@@ -61,7 +61,7 @@ export function slice({xyz,nozzle,width=nozzle,layer,height},onLayer){
    if(X===undefined)continue
    const dx=X-x,dy=Y-y,len=Math.hypot(dx,dy)
    if(onLayer&&X!==undefined)segments.push(up?[X,Y,x,y]:[x,y,X,Y])
-   if(len<eps)continue
+   if(summaryOnly||len<eps)continue
    // Keep only the last two slices. Index segments in a spatial hash.
    const s={x,y,dx,dy,inv:1/(len*len)}
    const steps=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/cell)||1
