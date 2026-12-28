@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinityForge · Tile Generator</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=library">
 <link rel="icon" href="logo.svg">
 </head>
 <body>
@@ -116,5 +116,18 @@
   </div>
  </section>
 </aside>
-<script src="site.js" defer></script>
+<dialog id="textures" aria-labelledby="textureTitle">
+ <div class="row"><h2 id="textureTitle">ambientCG textures</h2><button id="closeTextures" aria-label="Close textures">×</button></div>
+ <div class="textureBar">
+  <input id="textureSearch" type="search" placeholder="Search stone, wood, Rock030…" aria-label="Search textures" autofocus>
+  <button id="savedOnly" aria-pressed="false">Saved</button>
+  <button id="importMap">Import ZIP or image</button>
+  <input hidden type="file" id="mapFile" accept=".zip,image/png,image/jpeg,image/webp">
+ </div>
+ <p id="textureStatus" role="status"></p>
+ <div id="textureGrid"></div>
+ <div class="row" id="textureFooter"><span id="textureCount"></span><button id="prevTextures">Previous</button><button id="nextTextures">Next</button></div>
+ <p class="map-help">Download &amp; use saves a height map in this browser. You can export a PNG from Saved. Imported images stay on this device. Lighter pixels rise higher.</p>
+</dialog>
+<script src="site.js?v=library" defer></script>
 </body></html>

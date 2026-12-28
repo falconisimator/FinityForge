@@ -71,9 +71,27 @@ const crops={
 }
 const pixels=new Map()
 const pending=new Map()
+const localLoaders=new Map()
+export function registerMap(id,title,load){
+ maps[id]=title
+ crops[id]=[128,128,768,1.35]
+ localLoaders.set(id,load)
+}
+export function forgetMap(id){
+ if(!localLoaders.delete(id))return
+ delete maps[id]
+ delete crops[id]
+ pixels.delete(id)
+}
 async function loadMap(id){
  if(pixels.has(id))return
  if(!pending.has(id))pending.set(id,(async()=>{
+  if(localLoaders.has(id)){
+   const bytes=await localLoaders.get(id)()
+   if(bytes?.length!==1024*1024)throw Error('Missing local map')
+   if(localLoaders.has(id))pixels.set(id,bytes)
+   return
+  }
   const response=await fetch('./textures/'+id+'.bin')
   if(!response.ok)throw Error('Missing height map '+id)
   const stream=response.body.pipeThrough(new DecompressionStream('gzip'))
@@ -84,6 +102,7 @@ async function loadMap(id){
  return pending.get(id)
 }
 export function prepareMaps({type,back}){
+ for(const id of pixels.keys())if(localLoaders.has(id)&&id!==type&&id!==back)pixels.delete(id)
  return Promise.all([type,back].filter(id=>id in maps).map(loadMap))
 }
 function patch(id,seed,scale,n,cols=1,rows=1){

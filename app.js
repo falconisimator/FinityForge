@@ -2,7 +2,8 @@ import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
 import {Printer,Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink} from 'lucide'
-import {maps,prepareMaps,floors as original,pillars,build,feature} from './geometry.js'
+import {maps,prepareMaps,registerMap,forgetMap,floors as original,pillars,build,feature} from './geometry.js'
+import {textureBrowser} from './textures.js'
 import thumbs from './thumbs.js'
 import {preview,orient,orientations} from './preview.js'
 import {paintFloor} from './paint.js'
@@ -27,6 +28,33 @@ for(const [group,list] of Object.entries(categories)){
   $('library').append(b)
  }
 }
+const browse=document.createElement('button')
+browse.id='browse'
+browse.textContent='Search ambientCG'
+const locals=document.createElement('div')
+locals.id='localMaps'
+$('library').querySelector('[data-type="PavingStones049"]').before(browse,locals)
+const textures=textureBrowser({
+ select:selectType,
+ register({key,title,thumbnail},loader){
+  registerMap(key,title,loader)
+  floors[key]=names[key]=title
+  const b=document.createElement('button'),img=new Image()
+  img.src=thumbnail;img.alt=''
+  b.dataset.type=key
+  b.append(img,title)
+  b.onclick=()=>selectType(key)
+  locals.append(b)
+ },
+ remove({key}){
+  forgetMap(key)
+  delete floors[key];delete names[key]
+  locals.querySelector('[data-type="'+key+'"]')?.remove()
+  if(p.type===key||p.back===key)selectType(p.type===key?'cobble':p.type)
+  else settings()
+ }
+})
+browse.onclick=textures.open
 const main=document.querySelector('main')
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,1200)
 camera.up.set(0,0,1)
@@ -451,5 +479,7 @@ if(saved.model===true&&metric!=='bridge'){
  $('layersMode').setAttribute('aria-pressed','false')
 }
 $('sides').setAttribute('aria-checked',String(saved.single!==true))
-selectType(typeof saved.active==='string'&&Object.hasOwn(names,saved.active)?saved.active:'cobble')
+textures.restore().finally(()=>{
+ if(!p)selectType(typeof saved.active==='string'&&Object.hasOwn(names,saved.active)?saved.active:'cobble')
+})
 

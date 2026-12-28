@@ -8,9 +8,17 @@ Choose a floor in the library, set the grid size and reverse surface, and use th
 
 ## Surface controls
 
-All ten floor choices work on either face without uploads. Seed (1–99) selects a repeatable pattern. For ambientCG materials, scale (0.5×–3×) controls feature size around the same center. Both sides share the settings. Each cell samples a different position. Seed 1 at 1× reproduces the reference crop on the first cell.
+All ten built-in floor choices work on either face without uploads. Seed (1–99) selects a repeatable pattern. For ambientCG materials, scale (0.5×–3×) controls feature size around the same center. Both sides share the settings. Each cell samples a different position. Seed 1 at 1× reproduces the reference crop on the first cell.
 
 The four [CC0 ambientCG](https://docs.ambientcg.com/license/) displacement maps are [PavingStones049](https://ambientcg.com/a/PavingStones049), [Rock030](https://ambientcg.com/a/Rock030), [Grass004](https://ambientcg.com/a/Grass004) and [WoodFloor041](https://ambientcg.com/a/WoodFloor041). The generator loads filtered, compressed height data from this site on demand and incorporates the surface into the exported mesh.
+
+## Texture library
+
+Open **Search ambientCG** to search the bundled catalog by name, ID or tags. Click a title to visit the source. **Download & use** fetches the selected ambientCG surface preview and stores a 1024 × 1024 grayscale height map in this browser's IndexedDB. Entries marked **Estimated from color** use brightness as an approximation when no displacement map is listed. Atlas and decal maps can contain several motifs or blank regions.
+
+When a preview is unavailable, download the linked 1K ZIP and choose **Import ZIP or image**. FinityForge extracts the displacement, height or color map locally. Use the same control for other PNG, JPG or WebP height maps. Images are resized to a square and processed on the device. Saved maps appear in the sidebar and reverse face menu. **Saved** can export a height PNG or remove a map. Clearing site data removes local copies. Keep a PNG backup for use in another browser.
+
+The static index covers materials, atlases and decals with a compatible surface preview. To refresh it, run `python catalog.py` and publish the resulting `catalog.bin`. It uses the [ambientCG assets API](https://docs.ambientcg.com/api/v3/assets/). Thumbnails and selected maps are requested from ambientCG's media hosts. The four original maps remain bundled.
 
 ## Tile type
 
