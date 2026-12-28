@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinityForge · Tile Generator</title>
-<link rel="stylesheet" href="style.css?v=palette">
+<link rel="stylesheet" href="style.css?v=filament">
 <link rel="icon" href="logo.svg">
 </head>
 <body>
@@ -44,6 +44,12 @@
 <aside id="editor">
  <div class="row"><h2>Settings</h2><button id="reset" title="Reset settings"><i data-i="RotateCcw"></i>Reset</button></div>
  <div id="settings"></div>
+ <section id="filament">
+  <h3>Filament color</h3>
+  <label class="row">Global default<input type="color" id="defaultFilament" value="#bab5af"></label>
+  <label class="row">This tile<input type="color" id="tileFilament" value="#bab5af"></label>
+  <button id="inheritFilament" hidden>Use global default</button>
+ </section>
  <section id="paint" hidden>
   <div class="row"><h3 id="paintLabel">Paint preview</h3><button id="paintToggle" role="switch" aria-labelledby="paintLabel" aria-checked="false"></button></div>
   <div id="paintControls" hidden>
@@ -133,5 +139,5 @@
  <div class="row" id="textureFooter"><span id="textureCount"></span><button id="prevTextures">Previous</button><button id="nextTextures">Next</button></div>
  <p class="map-help">Download &amp; use saves a height map in this browser. You can export a PNG from Saved. Imported images stay on this device. Lighter pixels rise higher.</p>
 </dialog>
-<script src="site.js?v=palette" defer></script>
+<script src="site.js?v=filament" defer></script>
 </body></html>

@@ -47,6 +47,20 @@ test('paint coats the primary bevel, leaves walls and reverse neutral and toggle
  }
 })
 
+test('black filament leaves paint intact and switching filament does not accumulate tint',()=>{
+ const mesh=new Mesh(build({type:'flat',back:'flat',width:1,depth:1,seed:1}).center())
+ const {color}=mesh.geometry.attributes
+ const paint={enabled:true,base:'#ff0000',dry:'#0000ff',coverage:0}
+ paintFloor(mesh,paint,'#000000')
+ const mask=mesh.geometry.userData.paint.mask
+ for(let i=0;i<mask.length;i++)assert.equal(color.getX(i),mask[i]<0?0:1)
+ paintFloor(mesh,paint,'#00ff00')
+ for(let i=0;i<mask.length;i++)assert.equal(color.getY(i),mask[i]<0?1:0)
+ paintFloor(mesh,{enabled:false},'#0000ff')
+ assert.equal(mesh.material.color.getHex(),0x0000ff)
+ assert.ok(color.array.every(v=>v===1))
+})
+
 test('flat seat matches the 0.20 mm trial on every fitting face',()=>{
  for(const single of [false,true]){
   const g=build({type:'flat',back:'flat',width:1,depth:1,seed:1,single})

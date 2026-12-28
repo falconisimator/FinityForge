@@ -45,8 +45,9 @@ function brushMask(g){
  return mask
 }
 
-export function paintFloor(mesh,{enabled,base,dry,coverage}){
+export function paintFloor(mesh,{enabled,base,dry,coverage},filament=0xffffff){
  const g=mesh.geometry,state=g.userData.paint
+ mesh.material.color.set(filament)
  if(!state)return
  const rgb=g.attributes.color
  if(!enabled){
@@ -55,12 +56,15 @@ export function paintFloor(mesh,{enabled,base,dry,coverage}){
  }
  state.original??=rgb.array.slice()
  state.mask??=brushMask(g)
- const a=new Color(base),b=new Color(dry),c=new Color(),neutral=mesh.material.color
+ // Use vertex colors alone when painted so even black filament leaves
+ // the base coat and drybrush colors intact.
+ const a=new Color(base),b=new Color(dry),c=new Color(),plastic=mesh.material.color.clone()
+ mesh.material.color.set(0xffffff)
  for(let k=0;k<state.mask.length;k++){
   const weight=state.mask[k]
-  if(weight<0)continue
-  c.copy(a).lerp(b,Math.min(1,weight*coverage*.0135))
-  rgb.setXYZ(k,c.r/neutral.r,c.g/neutral.g,c.b/neutral.b)
+  if(weight<0)c.fromArray(state.original,3*k).multiply(plastic)
+  else c.copy(a).lerp(b,Math.min(1,weight*coverage*.0135))
+  rgb.setXYZ(k,c.r,c.g,c.b)
  }
  rgb.needsUpdate=true
 }

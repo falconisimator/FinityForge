@@ -28,9 +28,13 @@ Double-sided floors have tapered edges on both faces. Use the orange Flip tile b
 
 The designer reopens the most recent tile. The browser stores floor settings, individual structure and baseplate settings, bed orientation by group, print dimensions, heatmap mode, preview mode and bridge limits locally. Reset restores the current tile's defaults and keeps print preferences. Clearing site data removes saved settings. If browser storage is blocked, the designer still works for the current page.
 
+## Filament color
+
+Set **Global default** to change the preview color for all floors, structures and baseplates. **This tile** overrides it for the selected library entry. Choose **Use global default** to remove that override. The browser remembers both settings. Filament color affects only unpainted surfaces in the designer.
+
 ## Paint preview
 
-Turn on **Paint preview** in floor settings to choose a base coat and drybrush color. Coverage controls how strongly raised details pick up the drybrush. The base coat covers the primary face down to the bottom of its bevel. Walls and the reverse remain neutral. Each primary floor texture remembers its own colors and coverage in this browser. The preview switch applies across floors. Resetting a tile keeps your paint and print preferences. Print analysis and STL exports ignore paint.
+Turn on **Paint preview** in floor settings to choose a base coat and drybrush color. Coverage controls how strongly raised details pick up the drybrush. The base coat covers the primary face down to the bottom of its bevel. Walls and the reverse retain the filament color. Each primary floor texture remembers its own colors and coverage in this browser. The preview switch applies across floors. Resetting a tile keeps your paint and print preferences. Print analysis and STL exports ignore paint.
 
 For ambientCG textures, **Use suggested colors** applies a pair derived from darker and lighter regions of the color map. The preview uses a local ZIP color image when available or fetches the ambientCG color preview on first use and caches the pair. Suggestions leave your custom colors untouched until you apply them.
 

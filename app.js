@@ -50,6 +50,7 @@ const textures=textureBrowser({
   forgetMap(key)
   delete saved['paint-'+key]
   delete saved['palette-'+key]
+  delete saved['filament-'+key]
   delete floors[key];delete names[key]
   locals.querySelector('[data-type="'+key+'"]')?.remove()
   if(p.type===key||p.back===key)selectType(p.type===key?'cobble':p.type)
@@ -155,6 +156,20 @@ function remember(key,value){
 const group=type=>Object.hasOwn(floors,type)?'floor':type
 const paint={enabled:saved.paint?.enabled===true}
 const validColor=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)
+if(validColor(saved.filament))$('defaultFilament').value=saved.filament
+function syncFilament(){
+ const override=saved['filament-'+p.type]
+ $('tileFilament').value=validColor(override)?override:$('defaultFilament').value
+ $('inheritFilament').hidden=!validColor(override)
+}
+function setFilament(key,color){
+ remember(key,color)
+ syncFilament()
+ updatePaint()
+}
+$('defaultFilament').oninput=()=>setFilament('filament',$('defaultFilament').value)
+$('tileFilament').oninput=()=>setFilament('filament-'+p.type,$('tileFilament').value)
+$('inheritFilament').onclick=()=>setFilament('filament-'+p.type,undefined)
 const lastFloor=saved.floor?.type
 if(typeof lastFloor==='string'&&validColor(saved.paint?.base)){
  remember('paint-'+lastFloor,saved.paint)
@@ -205,7 +220,7 @@ function updatePaint(redraw=true){
  $('coverage').textContent=paint.coverage+'%'
  $('paintToggle').setAttribute('aria-checked',String(paint.enabled))
  $('paintControls').hidden=!paint.enabled
- if(redraw&&mesh){paintFloor(mesh,paint);render()}
+ if(redraw&&mesh){paintFloor(mesh,paint,$('tileFilament').value);render()}
 }
 function savePaint(){
  updatePaint()
@@ -254,6 +269,7 @@ function selectType(type,reset=false){
  flipped=false;$('flip').setAttribute('aria-pressed','false')
  $('flip').hidden=!(type in floors)||Boolean(p.single)
  $('name').textContent=names[type]
+ syncFilament()
  restorePaint()
  settings();update(true)
 }
@@ -316,9 +332,9 @@ async function update(reset){
   const b=g.boundingBox.getSize(new T.Vector3())
   $('dims').innerHTML=['Width','Depth','Height'].map((l,i)=>'<div class="row">'+l+'<b>'+Number(b.getComponent(i).toFixed(2))+' mm</b></div>').join('')
   if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}
-  mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:0xbab5af,roughness:.95,vertexColors:floor||plate,flatShading:true}))
+  mesh=new T.Mesh(g,new T.MeshStandardMaterial({roughness:.95,vertexColors:floor||plate,flatShading:true}))
   scene.add(mesh)
-  if(floor)paintFloor(mesh,paint)
+  paintFloor(mesh,paint,$('tileFilament').value)
   span=Math.max(b.x+b.y*.74,b.y+b.x*.74,b.z*1.72+(b.x+b.y)*.45)
   ctx.clearRect(0,0,512,512)
   ctx.fillStyle='#252321'

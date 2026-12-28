@@ -55,9 +55,10 @@ h1{font-size:26px;letter-spacing:-.95px;font-weight:675}
 #paintToggle:before{content:'';width:16px;height:16px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003;margin-right:auto}
 #paintToggle[aria-checked=true]{background:var(--accent)}
 #paintToggle[aria-checked=true]:before{margin:0 0 0 auto}
-#paint input{cursor:pointer;accent-color:var(--accent)}
-#paint input[type=color]{height:32px;width:62px;padding:2px 4px;border:1px solid #d9dbdd;background:white;border-radius:7px}
-#paint input[type=color]::-webkit-color-swatch{border:0;border-radius:3px}
+#editor input{cursor:pointer;accent-color:var(--accent)}
+#editor input[type=color]{height:32px;width:62px;padding:2px 4px;border:1px solid #d9dbdd;background:white;border-radius:7px}
+#editor input[type=color]::-webkit-color-swatch{border:0;border-radius:3px}
+#inheritFilament{color:#ae3c09;font-size:12px;padding:4px 0;margin-left:auto}
 #amount{width:100%;margin:0}
 #palette{margin-top:12px;font-size:12px;color:var(--muted)}
 #applyPalette{width:100%;font-size:12px;gap:6px;border:1px solid var(--line);color:#333;padding:8px 4px}
