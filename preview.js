@@ -14,7 +14,7 @@ export function orient(obj,side){
 }
 
 // Keep a separate preview mesh. Cutaways and colours never alter STL output.
-function orientedGeometry(source,side){
+export function preview(source,side){
  const g=new T.BufferGeometry()
  const input=source.geometry
  const index=input.index.array,src=input.attributes.position.array
@@ -28,27 +28,9 @@ function orientedGeometry(source,side){
  orient(transform,side)
  g.applyMatrix4(transform.matrixWorld)
  g.computeBoundingBox()
- return g
-}
-export function checkSide(source,side,settings,done,fail){
- const g=orientedGeometry(source,side)
- const xyz=g.attributes.position.array
- const {min,max}=g.boundingBox
- for(let i=2;i<xyz.length;i+=3)xyz[i]-=min.z
- const worker=slicer()
- worker.onmessage=({data})=>{
-  if(data.printed){worker.terminate();done(data.printed)}
- }
- worker.onerror=()=>{worker.terminate();fail()}
- worker.postMessage({...settings,xyz,height:max.z-min.z,summaryOnly:true},[xyz.buffer])
- return worker
-}
-export function preview(source,side){
- const g=orientedGeometry(source,side)
- const xyz=g.attributes.position.array
  const size=g.boundingBox.getSize(new T.Vector3())
  const height=size.z
- const values=new T.BufferAttribute(new Float32Array(xyz.length/3*2),2)
+ const values=new T.BufferAttribute(new Float32Array(index.length*2),2)
  g.setAttribute('values',values)
  const bottom=g.boundingBox.min.z
  const uniforms={shiftMode:{value:false},layered:{value:true},bottom:{value:bottom},stepZ:{value:.2},cut:{value:height+1}}

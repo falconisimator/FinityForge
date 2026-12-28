@@ -106,10 +106,10 @@ function join(parts,Type,n){
  return result
 }
 
-export function layerBuilder({width,layer,height,nozzle,summaryOnly=false}){
+export function layerBuilder({width,layer,height,nozzle}){
  const parts=[],indices=[],ends=[],range=Math.max(width,4*layer)
  const scores=[],runs=[]
- let previous,prevZ,total=0,weak=0,steep=0,nv=0,ni=0,empty=0
+ let previous,prevZ,total=0,weak=0,nv=0,ni=0,empty=0
  function add(l,segments,z){
   const paths=loops(segments,Math.min(.01,width*.02))
   const tree=footprint(paths,width)
@@ -120,7 +120,6 @@ export function layerBuilder({width,layer,height,nozzle,summaryOnly=false}){
    if(node.IsHole())continue
    const coords=[],holes=[],start=nv+v.length/5,transitions=[]
    for(const ring of [node,...node.Childs()]){
-    if(summaryOnly&&ring!==node)continue
     let path=ring.Contour()
     if(previous&&ring===node){
      const {points,stats}=sampleLoop(path,S,previous,width,nozzle)
@@ -137,30 +136,25 @@ export function layerBuilder({width,layer,height,nozzle,summaryOnly=false}){
      // The hollow bead is for display. Only the island outline bounds
      // support, so inward steps land on the previous layer's interior.
      if(ring===node&&node.Parent()===tree)next.edge(x,y,X,Y)
-     if(!summaryOnly){
-      const d=previous?previous.offset(x,y):0
-      const angle=d?Math.atan2(d,z-prevZ)*180/Math.PI:0
-      const shift=Math.min(100,d/width*100)
-      coords.push(x,y)
-      v.push(x,y,bottom,angle,shift,x,y,top,angle,shift)
-      colors.push(a.score||0,a.score||0)
-      const u=begin+i*2,w=begin+((i+1)%path.length)*2
-      if(a.score!==b.score)transitions.push({u,w,value:a.score})
-      else tri.push(u,w,w+1,u,w+1,u+1)
-     }
+     const d=previous?previous.offset(x,y):0
+     const angle=d?Math.atan2(d,z-prevZ)*180/Math.PI:0
+     const shift=Math.min(100,d/width*100)
+     coords.push(x,y)
+     v.push(x,y,bottom,angle,shift,x,y,top,angle,shift)
+     colors.push(a.score||0,a.score||0)
+     const u=begin+i*2,w=begin+((i+1)%path.length)*2
+     if(a.score!==b.score)transitions.push({u,w,value:a.score})
+     else tri.push(u,w,w+1,u,w+1,u+1)
      // Count each loop once, excluding the bead's interior boundary.
      if(!previous||ring!==node)continue
      const len=Math.hypot(X-x,Y-y),n=Math.ceil(len/(nozzle*.5))
      total+=len
      for(let j=0;j<n;j++){
       const f=(j+.5)/n
-      const offset=previous.offset(x+f*(X-x),y+f*(Y-y))
-      if(offset>width/2+1e-6)weak+=len/n
-      if(offset>z-prevZ+1e-6)steep+=len/n
+      if(previous.offset(x+f*(X-x),y+f*(Y-y))>width/2+1e-6)weak+=len/n
      }
     }
    }
-   if(summaryOnly)continue
    // A change of category must not smear across a long supported edge.
    for(const {u,w,value} of transitions){
     const end=nv+v.length/5
@@ -174,7 +168,7 @@ export function layerBuilder({width,layer,height,nozzle,summaryOnly=false}){
     tri.push(a+1,b+1,c+1,a,c,b)
    }
   }
-  if(!tree.GetFirst()&&segments.length)empty++
+  if(!tri.length&&segments.length)empty++
   nv+=v.length/5;ni+=tri.length
   parts.push(new Float32Array(v));indices.push(new Uint32Array(tri))
   scores.push(new Float32Array(colors));runs.push(row)
@@ -183,7 +177,7 @@ export function layerBuilder({width,layer,height,nozzle,summaryOnly=false}){
  }
  function finish(){
   return {vertices:join(parts,Float32Array,nv*5),indices:join(indices,Uint32Array,ni),scores:join(scores,Float32Array,nv),runs,
-   ends:new Uint32Array(ends),empty,total,steep,weakLength:weak,weak:total?100*weak/total:0}
+   ends:new Uint32Array(ends),empty,weak:total?100*weak/total:0}
  }
  return {add,finish}
 }

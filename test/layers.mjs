@@ -4,27 +4,7 @@ import {BoxGeometry} from 'three'
 import {layerBuilder,loops,footprint} from '../layers.js'
 import {slice} from '../slice.js'
 import {classify,sampleLoop} from '../bridges.js'
-import {rankSides} from '../orientation.js'
 import {build} from '../geometry.js'
-
-test('side comparison penalizes overhangs, long bridges and unanchored loops',()=>{
- const side=(steep,span,loose=0)=>({total:100,steep,weakLength:0,empty:0,runs:[{span,lever:0,loose}]})
- const results={1:side(20,0),2:side(1,6),3:side(0,0,1),4:side(40,0)}
- assert.deepEqual(rankSides(results,5,1).map(s=>s.id),['2','1','4','3'])
- assert.equal(rankSides(results,3,1)[0].id,'1')
-})
-
-test('background side checks match the rendered layers',()=>{
- const run=summaryOnly=>{
-  const b=layerBuilder({width:.4,nozzle:.4,layer:.12,height:.36,summaryOnly})
-  b.add(0,[...rect(3,4),...rect(3,4,5,0)],.06)
-  b.add(1,rect(8,4),.18)
-  b.add(2,rect(8,4,.3),.30)
-  const {runs,empty,total,weakLength,steep}=b.finish()
-  return {runs,empty,total,weakLength,steep}
- }
- assert.deepEqual(run(true),run(false))
-})
 
 test('single floors have a closed 0.4 mm top chamfer and no internal bevel',()=>{
  for(const type of ['flat','squares']){
