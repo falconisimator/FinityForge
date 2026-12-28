@@ -42,6 +42,25 @@ test('the first layer is supported, a gap between islands is a bridge',()=>{
  assert.equal(runs[1].loose,0)
  assert.equal(scores.length,vertices.length/5)
 })
+test('only outward steps overhang, even when the preview bead is hollow',()=>{
+ for(const inset of [.15,1]){
+  const builder=layerBuilder({width:.4,nozzle:.4,height:.6,layer:.2})
+  const wide=rect(10,10)
+  builder.add(0,wide,.1)
+  builder.add(1,rect(10-2*inset,10-2*inset,inset,inset),.3)
+  builder.add(2,wide,.5)
+  const {vertices,indices,ends,runs,scores}=builder.finish()
+  const layerValues=(l,k)=>Array.from(indices.subarray(ends[l-1],ends[l]),i=>vertices[i*5+k])
+  for(const k of [3,4]){
+   assert.ok(layerValues(1,k).every(v=>v===0))
+   assert.ok(layerValues(2,k).some(v=>v>0))
+  }
+  assert.deepEqual(runs[1],{span:0,lever:0,loose:0})
+  assert.ok(indices.subarray(ends[0],ends[1]).every(i=>scores[i]===0))
+  if(inset===1)assert.equal(runs[2].loose,1)
+ }
+})
+
 test('outside corners lose detail with increasing line width',()=>{
  for(const width of [.2,.4,.8]){
   const tree=footprint(loops(rect(10,8),.002),width)

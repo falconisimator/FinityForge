@@ -24,7 +24,7 @@ Choose **Prepare Print** to put a floor on side 1. Sides 1–4 put the front, ri
 
 **Model** shows the original geometry. Switch views at the same layer and zoom to compare. Scroll over a corner to zoom in, right-drag to pan and use Reset view to return.
 
-In Layers, the preview compares the rounded perimeter with the previous layer's footprint. In Model, it samples the original cuts and averages angles per triangle. Unsampled model facets use their geometric angle. Green represents vertical or upward surfaces, yellow is 45° from vertical and red is a horizontal underside or no nearby contour. The first layer is supported by the bed.
+In Layers, the preview treats the area inside each previous outer perimeter as supported. Inward steps stay green. Gaps between separate islands remain unsupported. This outer-loop estimate ignores internal cavities and infill. In Model, it samples the original cuts and averages angles per triangle. Unsampled model facets use their geometric angle. Green represents vertical or upward surfaces, yellow is 45° from vertical and red is a horizontal underside or no nearby contour. The first layer is supported by the bed.
 
 Switch to **Layer shift** to see how much of the extrusion width extends beyond the previous layer. Leave **Extrusion width** blank to use nozzle diameter, or enter your slicer's line width in millimetres. Each sampled outward offset is divided by that width and capped at 100% before averaging per triangle. Unsampled facets use the slope and layer height. The gradient is green at 30% shift, yellow at 60% and fully red from 90% through 100%.
 

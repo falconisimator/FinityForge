@@ -133,7 +133,9 @@ export function layerBuilder({width,layer,height,nozzle}){
     for(let i=0;i<path.length;i++){
      const a=path[i],b=path[(i+1)%path.length]
      const x=a.X/S,y=a.Y/S,X=b.X/S,Y=b.Y/S
-     next.edge(x,y,X,Y)
+     // The hollow bead is for display. Only the island outline bounds
+     // support, so inward steps land on the previous layer's interior.
+     if(ring===node&&node.Parent()===tree)next.edge(x,y,X,Y)
      const d=previous?previous.offset(x,y):0
      const angle=d?Math.atan2(d,z-prevZ)*180/Math.PI:0
      const shift=Math.min(100,d/width*100)
