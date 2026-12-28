@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinityForge · Tile Generator</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="logo.svg">
+</head>
+<body>
+<header>
+ <img src="logo.svg" width="36" alt=""><b>FinityForge</b><span>Tile Generator</span>
+ <a href="https://github.com/falconisimator/FinityForge" target="_blank" rel="noopener" title="View on GitHub" aria-label="View on GitHub"><i data-i="Github"></i></a>
+ <button id="save" disabled><i data-i="Download"></i>Download STL</button>
+</header>
+<nav><h2>Tile library</h2><div id="library"></div></nav>
+<main>
+ <div class="title"><h1 id="name"></h1><div id="size"></div></div>
+ <canvas id="axis" width="164" height="164" aria-hidden="true"></canvas>
+ <div id="notice" role="status">Loading preview…</div>
+ <div id="tools">
+  <button id="out" title="Zoom out"><i data-i="Minus"></i></button><button id="in" title="Zoom in"><i data-i="Plus"></i></button>
+  <button id="home" title="Reset view"><i data-i="Scan"></i></button><hr>
+  <button id="grid" title="Toggle grid" aria-pressed="true"><i data-i="Grid2x2"></i></button>
+  <button id="flip" title="Flip tile"><i data-i="FlipVertical2"></i></button>
+ </div>
+ <div class="hint">Drag to rotate &nbsp; · &nbsp; Scroll to zoom</div>
+</main>
+<aside>
+ <div class="row"><h2>Settings</h2><button id="reset" title="Reset settings"><i data-i="RotateCcw"></i>Reset</button></div>
+ <div id="settings"></div>
+ <section><h3>Dimensions</h3><div id="dims"></div></section>
+</aside>
+<script src="site.js" defer></script>
+</body></html>

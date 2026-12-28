@@ -1,0 +1,7 @@
+{
+  "name": "finityforge",
+  "private": true,
+  "scripts": {"build":"esbuild app.js --bundle --minify --outfile=site.js"},
+  "dependencies": {"three":"0.180.0","lucide":"1.96.0"},
+  "devDependencies": {"esbuild":"0.28.2"}
+}
