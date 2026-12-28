@@ -233,7 +233,7 @@ function usesMaps(){return p.type in maps||(!p.single&&p.back in maps)}
 function hasRelief(){return p.type!=='flat'||(!p.single&&p.back!=='flat')}
 function settings(){
  $('paint').hidden=p.type==='plate'
- $('paintHelp').textContent=(p.type in floors?'Paint follows the visible face. ':'Drybrushing highlights raised edges. ')+'Paint stays out of the STL and print preview.'
+ $('paintHelp').textContent=(p.type in floors?'Paint follows the visible face. ':'Grid connections stay in filament color. ')+'Paint stays out of the STL and print preview.'
  remember('active',p.type)
  remember(group(p.type),p)
  const section=(name,body)=>'<section><h3>'+name+'</h3>'+body+'</section>'

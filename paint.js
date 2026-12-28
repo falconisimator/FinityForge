@@ -1,5 +1,4 @@
 import {Color,Vector3} from 'three'
-import {seat} from './profile.js'
 
 // Average shadow and highlight bands, ignoring extreme pixels and transparency.
 export function paletteFromPixels(rgba){
@@ -72,11 +71,8 @@ function structureMask(g){
   const normal=new Vector3().crossVectors(b,c).normalize()
   join(u,v,normal);join(v,w,normal);join(w,u,normal)
  }
- const bottom=g.boundingBox.min.z
  for(let k=0;k<mask.length;k++){
-  const z=pos.getZ(k)-bottom
-  if(z<seat-.001||k>=g.userData.paint.neckStart)mask[k]=-1
-  else if(z<seat+.001)mask[k]=0
+  if(g.userData.paint.interfaces[k])mask[k]=-1
   else mask[k]=Math.min(1,Math.max(0,mask[k]/(degree[k]||1)*1.5))
  }
  return mask

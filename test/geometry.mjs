@@ -66,10 +66,13 @@ test('all structure feet match the flat seat at minimum and maximum rise',async 
   for(const rise of type==='stalagmite'?[24,52]:[1,2.5]){
    const g=await feature({type,style,rise})
    const p=g.attributes.position
+   g.computeBoundingBox()
+   paintMesh(new Mesh(g),{enabled:true,base:'#ff0000',dry:'#0000ff',coverage:100},'#00ff00')
+   checkInterfaces(g,type,style)
    const base=[]
    for(let i=0;i<p.count;i++)if(p.getZ(i)<2)base.push([p.getX(i),p.getY(i),p.getZ(i)])
    const cells=type==='stairs'?2:1
-   assert.equal(base.length,12*cells,style)
+   assert.equal(new Set(base.map(p=>p.join())).size,12*cells,style)
    for(let cell=0;cell<cells;cell++)for(const [inset,h] of [[0,1.57156],[.5,1.57156],[1.60042,0]]){
     for(const x of [inset,25.1-inset])for(const y of [inset,25.1-inset]){
      assert.ok(base.some(([u,v,z])=>Math.hypot(u-x,v-y-cell*25.4,z-h)<.00001),style)
@@ -176,14 +179,15 @@ test('all structures catch drybrush on convex edges and preserve the fit and STL
   const before=stl()
   const paint={enabled:true,base:'#ff0000',dry:'#0000ff',coverage:0}
   paintMesh(mesh,paint,'#00ff00')
-  const {mask,neckStart}=g.userData.paint
+  const {mask,interfaces}=g.userData.paint
   assert.ok(mask.some(v=>v>0),style)
   for(let k=0;k<color.count;k++){
    assert.equal(color.getZ(k),0)
-   if(k>=neckStart||g.attributes.position.getZ(k)===g.boundingBox.min.z)assert.equal(color.getY(k),1)
+   if(interfaces[k])assert.equal(color.getY(k),1)
    else assert.equal(color.getX(k),1)
   }
   paintMesh(mesh,{...paint,coverage:100},'#00ff00')
+  checkInterfaces(g,type,style)
   assert.ok(mask.some((v,i)=>v>0&&color.getZ(i)>0))
   assert.equal(g.userData.paint.mask,mask)
   assert.deepEqual(stl(),before)
@@ -192,3 +196,21 @@ test('all structures catch drybrush on convex edges and preserve the fit and STL
   assert.equal(mesh.material.color.getHex(),0x00ff00)
  }
 })
+
+// Independent geometric check. Even vertices at the common edge must
+// have one uniform color per contact triangle and no bleed into the wall.
+function checkInterfaces(g,type,style){
+ const {position,color}=g.attributes
+ const index=g.index.array
+ let feet=0,cap=0
+ for(let i=0;i<index.length;i+=3){
+  const ids=index.subarray(i,i+3)
+  const bottom=ids.every(k=>position.getZ(k)<=g.boundingBox.min.z+1.572)
+  const upper=type==='pillar'&&ids.every(k=>position.getZ(k)>=g.boundingBox.max.z-2.001)
+  if(bottom)feet++
+  if(upper)cap++
+  for(const k of ids)assert.equal(color.getY(k),bottom||upper?1:0,style)
+ }
+ assert.ok(feet>0)
+ assert.equal(cap>0,type==='pillar')
+}
