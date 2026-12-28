@@ -12,10 +12,14 @@ All ten floor choices work on either face without uploads. Seed (1–99) selects
 
 The four [CC0 ambientCG](https://docs.ambientcg.com/license/) displacement maps are [PavingStones049](https://ambientcg.com/a/PavingStones049), [Rock030](https://ambientcg.com/a/Rock030), [Grass004](https://ambientcg.com/a/Grass004) and [WoodFloor041](https://ambientcg.com/a/WoodFloor041). The generator loads filtered, compressed height data from this site on demand and incorporates the surface into the exported mesh.
 
+## Tile type
+
+Double-sided floors have tapered edges on both faces. Use the orange Flip tile button to inspect the reverse. Single-sided floors keep the same tapered underside with a smooth bottom. Their vertical sides carry the top texture to the full footprint. An ambientCG texture spans the entire single-sided grid.
+
 ## Printing
 
 - Floors use a 7 mm body, a 3 mm central band and the FinityForge 35° edge profile. The pitch is 25.4 mm and a single tile measures 25.1 mm across. Use the matching open baseplate, which defaults to a 4 mm straight wall below the taper.
-- Floors and stairs export on edge. Use a brim if needed. Other parts export upright. Check overhangs and dimensions in your slicer.
+- Double-sided floors and stairs export on edge. Use a brim if needed. Single-sided floors export with the smooth base down. Other parts export upright. Check overhangs and dimensions in your slicer.
 - Pillars, stairs and ladders default to 1.75 units of rise (44.45 mm). The ladder extends above the landing. Use the same rise for parts on one level.
 - The pillar and stalagmite meshes are reduced versions of the FinityForge models. These designs have been checked digitally and still need physical fit testing.
 

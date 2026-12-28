@@ -112,12 +112,12 @@ function selectType(type,reset=false){
  p=sameGroup?{...p,type}:{type,width:type==='plate'?4:2,depth:type==='plate'?4:2,back:'flat',seed:1,scale:1,straight:4,style:'pillar',rise:type==='stalagmite'?36:1.75}
  document.querySelectorAll('nav button').forEach(el=>el.setAttribute('aria-current',el.dataset.type===type))
  flipped=false;$('flip').setAttribute('aria-pressed','false')
- $('flip').hidden=!(type in floors)
+ $('flip').hidden=!(type in floors)||Boolean(p.single)
  $('name').textContent=names[type]
  settings();update(true)
 }
 $('reset').onclick=()=>selectType(p.type,true)
-function usesMaps(){return p.type in maps||p.back in maps}
+function usesMaps(){return p.type in maps||(!p.single&&p.back in maps)}
 function settings(){
  const section=(name,body)=>'<section><h3>'+name+'</h3>'+body+'</section>'
  const btn=(title,key,k,symbol,disabled)=>'<button aria-label="'+title+'" title="'+title+'" data-key="'+key+'" data-step="'+k+'" '+(disabled?'disabled':'')+'>'+icon(symbol)+'</button>'
@@ -129,16 +129,23 @@ function settings(){
  }
  const floor=p.type in floors,plate=p.type==='plate'
  let html=''
+ if(floor)html+=section('Tile type','<div class="sides" role="group" aria-label="Tile type">'+
+  ['Single-sided','Double-sided'].map((name,i)=>'<button data-side="'+i+'" aria-pressed="'+(Boolean(p.single)===(i===0))+'">'+name+'</button>').join('')+'</div>')
  if(floor||plate)html+=section('Grid size',step('Width','width',1,plate?10:4)+step('Depth','depth',1,plate?10:4))
  if(floor){
-  let body=pick('Reverse face','back',floors)
+  let body=p.single?'':pick('Reverse face','back',floors)
   if(usesMaps())body+=step('Scale (×)','scale',.5,3,.25)
-  if([p.type,p.back].some(t=>!['flat','squares'].includes(t)))body+=step('Seed','seed',1,99)
+  if([p.type,p.single?'flat':p.back].some(t=>!['flat','squares'].includes(t)))body+=step('Seed','seed',1,99)
   if(usesMaps())body+='<p class="map-help">Larger scales enlarge details. Change the seed to sample a different area.</p>'
-  html+=section('Surface',body)
+  if(body)html+=section('Surface',body)
  }else if(plate)html+=section('Profile',step('Straight wall (mm)','straight',2,8,.5))
  else html+=section('Structure',(p.type==='pillar'?pick('Pillar style','style',pillars):'')+(p.type==='stalagmite'?step('Height (mm)','rise',24,52,2):step('Rise (units)','rise',1,2.5,.25)))
  $('settings').innerHTML=html
+ for(const button of document.querySelectorAll('[data-side]'))button.onclick=()=>{
+  p.single=button.dataset.side==='0'
+  selectType(p.type)
+  document.querySelector('[data-side="'+button.dataset.side+'"]').focus({preventScroll:true})
+ }
  for(const el of document.querySelectorAll('[data-key]')){
   function change(){
    const key=el.dataset.key
@@ -160,7 +167,7 @@ async function update(reset){
  try{
   if(floor&&usesMaps()){
    $('notice').textContent='Loading texture…'
-   await prepareMaps(p)
+   await prepareMaps(p.single?{type:p.type}:p)
    if(v!==version)return
    $('notice').textContent=''
   }
@@ -191,7 +198,7 @@ async function update(reset){
 }
 $('save').onclick=()=>{
  const obj=new T.Mesh(mesh.geometry)
- if(p.type in floors)obj.rotation.x=Math.PI/2
+ if(p.type in floors&&!p.single)obj.rotation.x=Math.PI/2
  if(p.type==='stairs')obj.rotation.y=-Math.PI/2
  obj.updateMatrixWorld()
  obj.position.z=-new T.Box3().setFromObject(obj,true).min.z
@@ -199,7 +206,8 @@ $('save').onclick=()=>{
  const data=new STLExporter().parse(obj,{binary:true})
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([data],{type:'model/stl'}))
- const tag=p.type in floors?p.type+'-'+p.back+'-'+p.width+'x'+p.depth+'-seed'+p.seed+(usesMaps()?'-scale'+p.scale:''):p.type==='plate'?'plate-'+p.width+'x'+p.depth+'-'+p.straight+'mm':(p.type==='pillar'?p.style+'-pillar':p.type)+'-'+p.rise
+ const surface=p.single?'single':p.back+'-double'
+ const tag=p.type in floors?p.type+'-'+surface+'-'+p.width+'x'+p.depth+'-seed'+p.seed+(usesMaps()?'-scale'+p.scale:''):p.type==='plate'?'plate-'+p.width+'x'+p.depth+'-'+p.straight+'mm':(p.type==='pillar'?p.style+'-pillar':p.type)+'-'+p.rise
  link.download='FinityForge-'+tag+'.stl'
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
