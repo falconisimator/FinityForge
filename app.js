@@ -5,6 +5,7 @@ import {Printer,Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,Chevron
 import {maps,prepareMaps,floors as original,pillars,build,feature} from './geometry.js'
 import thumbs from './thumbs.js'
 import {preview,orient,orientations} from './preview.js'
+import {paintFloor} from './paint.js'
 
 const $=id=>document.getElementById(id)
 function icon(name){
@@ -122,6 +123,29 @@ function remember(key,value){
  try{localStorage.setItem(storageKey,JSON.stringify(saved))}catch{}
 }
 const group=type=>Object.hasOwn(floors,type)?'floor':type
+const paint={enabled:saved.paint?.enabled===true}
+for(const id of ['base','dry']){
+ const value=saved.paint?.[id]
+ if(typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value))$(id).value=value
+}
+const coverage=saved.paint?.coverage
+if(Number.isInteger(coverage)&&coverage>=0&&coverage<=100)$('amount').value=coverage
+function updatePaint(){
+ paint.base=$('base').value
+ paint.dry=$('dry').value
+ paint.coverage=$('amount').valueAsNumber
+ $('coverage').textContent=paint.coverage+'%'
+ $('paintToggle').setAttribute('aria-checked',String(paint.enabled))
+ $('paintControls').hidden=!paint.enabled
+ if(mesh){paintFloor(mesh,paint);render()}
+}
+updatePaint()
+function savePaint(){
+ updatePaint()
+ remember('paint',paint)
+}
+$('paintToggle').onclick=()=>{paint.enabled=!paint.enabled;savePaint()}
+for(const id of ['base','dry','amount'])$(id).oninput=savePaint
 function tileSettings(type,reset){
  const t=reset?{}:saved[group(type)]||{},plate=type==='plate',rock=type==='stalagmite'
  const number=(key,min,max,step,fallback)=>{
@@ -162,6 +186,7 @@ function selectType(type,reset=false){
 $('reset').onclick=()=>selectType(p.type,true)
 function usesMaps(){return p.type in maps||(!p.single&&p.back in maps)}
 function settings(){
+ $('paint').hidden=!(p.type in floors)
  remember('active',p.type)
  remember(group(p.type),p)
  const section=(name,body)=>'<section><h3>'+name+'</h3>'+body+'</section>'
@@ -217,6 +242,7 @@ async function update(reset){
   if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}
   mesh=new T.Mesh(g,new T.MeshStandardMaterial({color:0xbab5af,roughness:.95,vertexColors:floor||plate,flatShading:true}))
   scene.add(mesh)
+  if(floor)paintFloor(mesh,paint)
   span=Math.max(b.x+b.y*.74,b.y+b.x*.74,b.z*1.72+(b.x+b.y)*.45)
   ctx.clearRect(0,0,512,512)
   ctx.fillStyle='#252321'

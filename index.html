@@ -44,6 +44,16 @@
 <aside id="editor">
  <div class="row"><h2>Settings</h2><button id="reset" title="Reset settings"><i data-i="RotateCcw"></i>Reset</button></div>
  <div id="settings"></div>
+ <section id="paint" hidden>
+  <div class="row"><h3 id="paintLabel">Paint preview</h3><button id="paintToggle" role="switch" aria-labelledby="paintLabel" aria-checked="false"></button></div>
+  <div id="paintControls" hidden>
+   <label class="row">Base coat<input type="color" id="base" value="#54473f"></label>
+   <label class="row">Drybrush<input type="color" id="dry" value="#e7cda5"></label>
+   <label class="row" for="amount">Drybrush coverage<output id="coverage" for="amount">70%</output></label>
+   <input type="range" id="amount" min="0" max="100" value="70">
+   <p class="map-help">Primary face only. Paint stays out of the STL and print preview.</p>
+  </div>
+ </section>
  <section><h3>Dimensions</h3><div id="dims"></div></section>
 </aside>
 <aside id="processing" hidden>

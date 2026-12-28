@@ -131,6 +131,7 @@ function continuousTop(type,width,depth,n,seed,scale){
 
 export function build({type,width,depth,back,seed,scale=1,straight,single=false}){
  const pos=[],rgb=[],idx=[]
+ const faces=[],bevels=[]
  function point(x,y,z,c=1){
   pos.push(x,y,z);rgb.push(c,c,c)
   return pos.length/3-1
@@ -184,6 +185,7 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
   }
   if(single){
    const start=pos.length/3,m=n+1
+   faces.push({start,m})
    // Inset only the outside of the assembled floor. Match each textured
    // edge vertex with a wall vertex 0.4 mm lower for a 45 degree chamfer.
    const bevel=.4, inset=bounds.map((b,k)=>outer[k]?b-bevel:b)
@@ -193,16 +195,19 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
     if(a&&b)quad(id-m-1,id-m,id,id-1)
    }
    const ends=[start,start+n,start+m*m-1,start+n*m]
-   const rim=[]
+   const rim=[],lip=[]
    for(let k=0;k<4;k++)for(let t=0;t<n;t++){
     const v=3*(ends[k]+t*[1,m,-1,-m][k])
     rim.push(point(pos[v],pos[v+1],pos[v+2]))
     const w=3*low[high.length]
     high.push(point(pos[w],pos[w+1],pos[v+2]-bevel))
+    // Keep the wall neutral with separate vertices along the paint boundary.
+    lip.push(point(pos[w],pos[w+1],pos[v+2]-bevel))
+    bevels.push(rim.at(-1),lip.at(-1))
    }
    for(let t=0;t<rim.length;t++)if(outer[Math.floor(t/n)]){
     const q=(t+1)%rim.length
-    quad(high[t],high[q],rim[q],rim[t])
+    quad(lip[t],lip[q],rim[q],rim[t])
    }
   }
   for(let t=0;t<low.length;t++)if(outer[Math.floor(t/size)]){
@@ -227,6 +232,7 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
     continue
    }
    const step=2*face/size,m=size+1,start=pos.length/3
+   if(!flip)faces.push({start,m})
    const tileSeed=seed+31*i+421*j
    const z=kind in maps?patch(kind,tileSeed,scale,size):new Float64Array(m*m)
    if(!(kind in maps))for(let b=0;b<=size;b++)for(let a=0;a<=size;a++)
@@ -241,6 +247,7 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
     const k=b*m+a,d=Math.max(0,z[k]-min)
     const cut=2*(1-Math.min(a,b,size-a,size-b)/margin)
     delta[k]=d-cut
+    if(!flip&&d<=cut)bevels.push(start+k)
     const h=Math.max(cut,d)
     point(xs[a],ys[b],flip?h:7-h,d<=cut?1:Math.max(.32,1-.48*d*d))
    }
@@ -256,6 +263,7 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
     const u=mix(pos[A],pos[B],f),v=mix(pos[A+1],pos[B+1],f)
     const h=mix(Math.max(0,z[a]-min),Math.max(0,z[b]-min),f)
     const id=f<.0001?start+a:f>.9999?start+b:point(u,v,flip?h:7-h)
+    if(!flip)bevels.push(id)
     crossings.set(key,id)
     return id
    }
@@ -291,6 +299,7 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
  g.setIndex(idx)
+ if(!plate)g.userData.paint={faces,bevels}
  return g
 }
 

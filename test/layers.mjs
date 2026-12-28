@@ -5,8 +5,29 @@ import {layerBuilder,loops,footprint} from '../layers.js'
 import {slice} from '../slice.js'
 import {classify,sampleLoop} from '../bridges.js'
 import {build} from '../geometry.js'
+import {paintFloor} from '../paint.js'
 import {Mesh} from 'three'
 import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
+
+test('paint coats the primary bevel, leaves walls and reverse neutral and toggles off cleanly',()=>{
+ for(const single of [true,false]){
+  const g=build({type:'cobble',back:'dungeon',width:1,depth:1,seed:1,single})
+  const mesh=new Mesh(g.center())
+  const {color,position}=g.attributes,original=color.array.slice()
+  const paint={enabled:true,base:'#ff0000',dry:'#0000ff',coverage:100}
+  paintFloor(mesh,paint)
+  const state=g.userData.paint
+  assert.ok(state.bevels.length>0)
+  for(const k of state.bevels)assert.deepEqual([color.getX(k),color.getY(k),color.getZ(k)],[1,0,0])
+  assert.ok(state.mask.some((v,i)=>v>0&&color.getZ(i)>0))
+  for(let k=0;k<position.count;k++)if(state.mask[k]<0){
+   assert.equal(original[k*3],color.getX(k))
+   assert.equal(original[k*3+2],color.getZ(k))
+  }
+  paintFloor(mesh,{...paint,enabled:false})
+  assert.deepEqual(color.array,original)
+ }
+})
 
 test('reversible stone STL has planar cuts on both faces and closed cell seams',()=>{
  const g=build({type:'cobble',back:'dungeon',width:2,depth:1,seed:1})
