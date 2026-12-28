@@ -351,21 +351,8 @@ for(const btn of $('metrics').children)btn.onclick=()=>{
  }
  render()
 }
-function refreshLimits(){
- for(const button of $('materials').children){
-  const active=limit('spanLimit')===Number(button.dataset.span)&&limit('leverLimit')===1
-  button.setAttribute('aria-pressed',String(active))
- }
- applyMetric();bridgeSummary();render()
-}
-for(const button of $('materials').children)button.onclick=()=>{
- $('spanLimit').defaultValue=button.dataset.span
- $('spanLimit').value=button.dataset.span
- $('leverLimit').value=$('leverLimit').defaultValue
- refreshLimits()
-}
 for(const field of [$('spanLimit'),$('leverLimit')]){
- field.oninput=refreshLimits
+ field.oninput=()=>{applyMetric();bridgeSummary();render()}
  field.onchange=()=>{if(!field.validity.valid)field.value=field.defaultValue}
 }
 $('cut').oninput=()=>{
