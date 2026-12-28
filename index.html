@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinityForge · Tile Generator</title>
-<link rel="stylesheet" href="style.css?v=filament">
+<link rel="stylesheet" href="style.css?v=donate">
 <link rel="icon" href="logo.svg">
 </head>
 <body>
@@ -127,7 +127,11 @@
  </section>
 </aside>
 <dialog id="textures" aria-labelledby="textureTitle">
- <div class="row"><h2 id="textureTitle">ambientCG textures</h2><button id="closeTextures" aria-label="Close textures">×</button></div>
+ <div class="row" id="textureHeader">
+  <h2 id="textureTitle">ambientCG textures</h2>
+  <a id="donateAmbient" href="https://ko-fi.com/ambientCG" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">♥</span> Donate to ambientCG <i data-i="ExternalLink"></i></a>
+  <button id="closeTextures" aria-label="Close textures">×</button>
+ </div>
  <div class="textureBar">
   <input id="textureSearch" type="search" placeholder="Search stone, wood, Rock030…" aria-label="Search textures" autofocus>
   <button id="savedOnly" aria-pressed="false">Saved</button>

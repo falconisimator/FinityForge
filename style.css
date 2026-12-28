@@ -157,6 +157,14 @@ body.printing .sides{display:none}
 #textures[open]{display:flex;flex-direction:column}
 #textures::backdrop{background:#14202b73}
 #closeTextures{font-size:23px;padding:3px 9px}
+#donateAmbient{background:#fff1e9;color:#a53608;font-size:13px;font-weight:650;padding:9px 12px;gap:7px}
+#donateAmbient:hover,#donateAmbient:focus-visible{background:#ffdfcd;text-decoration:underline}
+#donateAmbient svg{width:15px;height:15px}
+#donateAmbient span{font-size:17px;line-height:1;color:#d3440d}
+@media(max-width:540px){
+ #textureHeader{flex-wrap:wrap}
+ #donateAmbient{order:1;width:100%}
+}
 .textureBar{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
 .textureBar input[type=search]{flex:1;min-width:150px;padding:10px;font:inherit;border:1px solid #c9cfd4;border-radius:8px}
 .textureBar button,#textureFooter button{border:1px solid #d9dbdd;font-size:13px}
