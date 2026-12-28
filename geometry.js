@@ -163,15 +163,24 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
    continue
   }
   const bounds=outer.map(o=>o?half:pitch/2)
-  const corners=[[-bounds[3],-bounds[0]],[bounds[1],-bounds[0]],[bounds[1],bounds[2]],[-bounds[3],bounds[2]]]
+  // A textured reversible face reaches the full footprint before trimming.
+  // Align grid diagonals with the four mitres, so each cut triangle lies
+  // on exactly one plane. The inner end of every bevel stays at +/-face.
+  const margin=n===1?1:7
+  const size=single?n:n===1?3:n
+  function axis(t,lo,hi){
+   if(single)return mix(-lo,hi,t/n)
+   if(t<margin)return mix(-lo,-face,t/margin)
+   if(t>size-margin)return mix(hi,face,(size-t)/margin)
+   return mix(-face,face,(t-margin)/(size-2*margin))
+  }
+  const xs=Array.from({length:size+1},(_,t)=>x+axis(t,bounds[3],bounds[1]))
+  const ys=Array.from({length:size+1},(_,t)=>y+axis(t,bounds[0],bounds[2]))
   const low=[],high=[]
-  for(let k=0;k<4;k++){
-   const a=corners[k],b=corners[(k+1)%4]
-   for(let t=0;t<n;t++){
-    const u=x+mix(a[0],b[0],t/n),v=y+mix(a[1],b[1],t/n)
-    low.push(point(u,v,2))
-    if(!single)high.push(point(u,v,5))
-   }
+  for(let k=0;k<4;k++)for(let t=0;t<size;t++){
+   const u=xs[[t,size,size-t,0][k]],v=ys[[0,t,size,size-t][k]]
+   low.push(point(u,v,2))
+   if(!single)high.push(point(u,v,5))
   }
   if(single){
    const start=pos.length/3,m=n+1
@@ -196,48 +205,85 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
     quad(high[t],high[q],rim[q],rim[t])
    }
   }
-  for(let t=0;t<low.length;t++)if(outer[Math.floor(t/n)]){
+  for(let t=0;t<low.length;t++)if(outer[Math.floor(t/size)]){
    const q=(t+1)%low.length
    quad(low[t],low[q],high[q],high[t])
   }
   for(const flip of single?[true]:[false,true]){
    const kind=flip?back:type, rim=flip?low:high
-   const step=2*face/n,m=n+1,start=pos.length/3
+   if(single){
+    // Smooth underside of a single-sided floor.
+    const start=pos.length/3,m=n+1
+    for(let b=0;b<=n;b++)for(let a=0;a<=n;a++){
+     const id=point(x+mix(-face,face,a/n),y+mix(-face,face,b/n),0)
+     if(a&&b)quad(id-m-1,id-m,id,id-1,true)
+    }
+    const ends=[start,start+n,start+m*m-1,start+n*m]
+    const edge=rim.map((_,t)=>ends[Math.floor(t/n)]+t%n*[1,m,-1,-m][Math.floor(t/n)])
+    for(let t=0;t<rim.length;t++){
+     const q=(t+1)%rim.length
+     quad(rim[t],rim[q],edge[q],edge[t],true)
+    }
+    continue
+   }
+   const step=2*face/size,m=size+1,start=pos.length/3
    const tileSeed=seed+31*i+421*j
-   const z=kind in maps?patch(kind,tileSeed,scale,n):new Float64Array(m*m)
-   if(!(kind in maps))for(let b=0;b<=n;b++)for(let a=0;a<=n;a++)
+   const z=kind in maps?patch(kind,tileSeed,scale,size):new Float64Array(m*m)
+   if(!(kind in maps))for(let b=0;b<=size;b++)for(let a=0;a<=size;a++)
     z[b*m+a]=relief(kind,a*step,b*step,tileSeed)
-   // Limit changes along the vertical axis when the print rests on its edge.
    for(let t=m;t<z.length;t++)z[t]=Math.max(z[t],z[t-m]-step*(slope-.01))
    for(let t=z.length-m-1;t>=0;t--)z[t]=Math.max(z[t],z[t+m]-step*(slope-.01))
-   const min=z.reduce((a,b)=>Math.min(a,b))
-   for(let b=0;b<=n;b++)for(let a=0;a<=n;a++){
-    const d=z[b*m+a]-min
-    const id=point(x-face+a*step,y-face+b*step,flip?d:7-d,Math.max(.32,1-.48*d*d))
-    if(a&&b)quad(id-m-1,id-m,id,id-1,flip)
+   // Normalize against surviving peaks so the cut cannot lower the tile.
+   let min=Infinity
+   for(let b=margin;b<=size-margin;b++)for(let a=margin;a<=size-margin;a++)min=Math.min(min,z[b*m+a])
+   const delta=new Float64Array(m*m)
+   for(let b=0;b<=size;b++)for(let a=0;a<=size;a++){
+    const k=b*m+a,d=Math.max(0,z[k]-min)
+    const cut=2*(1-Math.min(a,b,size-a,size-b)/margin)
+    delta[k]=d-cut
+    const h=Math.max(cut,d)
+    point(xs[a],ys[b],flip?h:7-h,d<=cut?1:Math.max(.32,1-.48*d*d))
    }
-   const ends=[start,start+n,start+m*m-1,start+n*m]
-   const edge=[]
-   for(let k=0;k<4;k++){
-    const inc=[1,m,-1,-m][k]
-    for(let t=0;t<n;t++){
-     edge.push(ends[k]+t*inc)
-    }
+   // Split crossing triangles at the actual relief/plane intersection.
+   // Shared edges reuse a vertex, including after STL float conversion.
+   const crossings=new Map()
+   function cross(a,b){
+    if(a>b)return cross(b,a)
+    const key=a*m*m+b
+    if(crossings.has(key))return crossings.get(key)
+    const f=delta[a]/(delta[a]-delta[b])
+    const A=3*(start+a),B=3*(start+b)
+    const u=mix(pos[A],pos[B],f),v=mix(pos[A+1],pos[B+1],f)
+    const h=mix(Math.max(0,z[a]-min),Math.max(0,z[b]-min),f)
+    const id=f<.0001?start+a:f>.9999?start+b:point(u,v,flip?h:7-h)
+    crossings.set(key,id)
+    return id
    }
-   // Extend the texture to meet the seat, retaining the nominal outer bevel.
-   let previous=edge
-   const steps=kind==='flat'?1:8
-   for(let r=1;r<=steps;r++){
-    const f=r/steps
-    const next=r===steps?rim:edge.map((v,t)=>{
-     const a=3*v,b=3*rim[t],d=Math.max(2*f,z[v-start]-min)
-     return point(mix(pos[a],pos[b],f),mix(pos[a+1],pos[b+1],f),flip?d:7-d,mix(rgb[a],1,f))
-    })
-    for(let t=0;t<edge.length;t++){
-     const q=(t+1)%edge.length
-     quad(next[t],next[q],previous[q],previous[t],flip)
+   function emit(a,b,c){
+    if(a!==b&&b!==c&&c!==a)idx.push(a,flip?c:b,flip?b:c)
+   }
+   function triangle(a,b,c){
+    if(Math.min(delta[a],delta[b],delta[c])>=0||Math.max(delta[a],delta[b],delta[c])<=0){
+     emit(start+a,start+b,start+c)
+     return
     }
-    previous=next
+    // Rotate the vertex on its own side of the cut into first place.
+    if(delta[a]*delta[b]>0)[a,b,c]=[c,a,b]
+    else if(delta[a]*delta[c]>0||!delta[a])[a,b,c]=[b,c,a]
+    const u=cross(a,b),v=cross(a,c)
+    emit(start+a,u,v)
+    emit(u,start+b,start+c)
+    emit(u,start+c,v)
+   }
+   for(let b=0;b<size;b++)for(let a=0;a<size;a++){
+    const k=b*m+a
+    if((a<margin&&b>=size-margin)||(b<margin&&a>=size-margin)){
+     triangle(k,k+1,k+m)
+     triangle(k+1,k+m+1,k+m)
+    }else{
+     triangle(k,k+1,k+m+1)
+     triangle(k,k+m+1,k+m)
+    }
    }
   }
  }

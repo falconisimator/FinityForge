@@ -5,6 +5,44 @@ import {layerBuilder,loops,footprint} from '../layers.js'
 import {slice} from '../slice.js'
 import {classify,sampleLoop} from '../bridges.js'
 import {build} from '../geometry.js'
+import {Mesh} from 'three'
+import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
+
+test('reversible stone STL has planar cuts on both faces and closed cell seams',()=>{
+ const g=build({type:'cobble',back:'dungeon',width:2,depth:1,seed:1})
+ const file=new STLExporter().parse(new Mesh(g),{binary:true})
+ const points=new Map(),edges=new Map()
+ let top=0,bottom=0
+ for(let t=84;t<file.byteLength;t+=50){
+  const ids=[]
+  let onPlane=true,upper=true,lower=true
+  for(let j=0;j<3;j++){
+   const offset=t+12+j*12
+   const [x,y,z]=[0,4,8].map(k=>file.getFloat32(offset+k,true))
+   const key=[x,y,z].join()
+   if(!points.has(key))points.set(key,points.size)
+   ids.push(points.get(key))
+   const limit=2-Math.min(x-.15,50.65-x,y-.15,25.25-y)*Math.tan(55*Math.PI/180)
+   const d=Math.min(z,7-z)
+   assert.ok(d>=limit-.00005)
+   onPlane&&=Math.abs(d-limit)<.00005
+   upper&&=z>=5
+   lower&&=z<=2
+  }
+  if(onPlane&&upper)top++
+  if(onPlane&&lower)bottom++
+  for(let i=0;i<3;i++){
+   const a=ids[i],b=ids[(i+1)%3]
+   assert.notEqual(a,b)
+   const key=Math.min(a,b)*1e6+Math.max(a,b)
+   const state=edges.get(key)||0,bit=a<b?1:2
+   assert.equal(state&bit,0)
+   edges.set(key,state|bit)
+  }
+ }
+ assert.ok(top>1000&&bottom>1000)
+ assert.ok([...edges.values()].every(s=>s===3))
+})
 
 test('single floors have a closed 0.4 mm top chamfer and no internal bevel',()=>{
  for(const type of ['flat','squares']){
