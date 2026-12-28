@@ -107,7 +107,13 @@ label select{margin-top:9px}
 
 .map-help{font-size:12px;line-height:1.55;color:var(--muted);margin:14px 0 0}
 #notice:not(:empty){background:white;padding:10px 14px;border-radius:8px;box-shadow:0 2px 6px #0001}
-#processing{padding:21px}
+#processing{padding:21px 21px 0;display:flex;flex-direction:column;scroll-padding-bottom:122px}
+#processing>*{flex:none}
+#printActions{position:sticky;bottom:0;z-index:2;background:white;margin: auto -21px 0;padding:13px 21px 16px;display:grid;gap:8px;border-top:1px solid var(--line);box-shadow:0 -6px 12px #00000006}
+#processing #analysis{padding-bottom:20px}
+#printSupport{margin:0;border:1px solid #d9dbdd;font-size:12px;gap:6px;padding:9px 4px}
+#printSupport svg{width:20px;height:20px}
+#printActions #save{font-size:14px;padding:13px}
 #processing section{margin-top:19px;padding-top:19px}
 #processing h3{margin:0 0 12px}
 #edit{font-size:13px;color:#bf420d;padding:6px}
@@ -142,6 +148,9 @@ body.printing .sides{display:none}
 @media(max-width:850px){
  body.printing nav{display:none}
  body.printing main{height:clamp(320px,44dvh,520px)}
+ #processing{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
+ #printActions{position:fixed;left:0;right:0;margin:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom))}
+ body.printing{scroll-padding-bottom:130px}
  #orientations{grid-template-columns:repeat(6,1fr)}
  #orientations button{padding:4px;font-size:12px}
 }

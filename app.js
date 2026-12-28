@@ -364,6 +364,10 @@ function clearPreview(){
  clearTimeout(timer)
  if(print){scene.remove(print.object);print.dispose();print=null}
 }
+const support=$('kofi').cloneNode(true)
+support.id='printSupport'
+support.lastChild.textContent='Support FinityForge on Ko-fi'
+$('printActions').append(support)
 function enterPrint(){
  oldView={span,scale:contact.scale.clone(),camera:camera.position.clone(),target:controls?.target.clone(),zoom:camera.zoom,size:$('size').textContent}
  document.body.classList.add('printing')
@@ -372,6 +376,7 @@ function enterPrint(){
  $('processing').scrollTop=0
  $('flip').hidden=true
  $('save').innerHTML=icon('Download')+'Download STL'
+ $('printActions').append($('save'))
  mesh.visible=false
  const bed=saved['bed-'+group(p.type)]
  place(typeof bed==='string'&&Object.hasOwn(orientations,bed)?bed:p.type in floors?'1':p.type==='stairs'?'4':'F2')
@@ -384,6 +389,7 @@ function leavePrint(){
  $('processing').hidden=true
  $('flip').hidden=!(p.type in floors)||p.single
  $('save').innerHTML=icon('Printer')+'Prepare Print'
+ $('kofi').after($('save'))
  $('notice').textContent=''
  $('size').textContent=oldView.size
  mesh.visible=true
