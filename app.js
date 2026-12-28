@@ -1,13 +1,14 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
-import {Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink} from 'lucide'
+import {Printer,Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink} from 'lucide'
 import {maps,prepareMaps,floors as original,pillars,build,feature} from './geometry.js'
 import thumbs from './thumbs.js'
+import {preview,orient,orientations} from './preview.js'
 
 const $=id=>document.getElementById(id)
 function icon(name){
- const data={Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink}[name]
+ const data={Printer,Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink}[name]
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+data.map(([tag,o])=>'<'+tag+' '+Object.entries(o).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'
 }
 document.querySelectorAll('i').forEach(el=>el.outerHTML=el.dataset.i==='Github'?'GitHub '+icon('ExternalLink'):icon(el.dataset.i))
@@ -29,6 +30,7 @@ const main=document.querySelector('main')
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,1200)
 camera.up.set(0,0,1)
 let renderer,controls,mesh,span=80,version=0,flipped=false
+let print=null,side='1',oldView,timer
 const shadow=document.createElement('canvas')
 shadow.width=shadow.height=512
 const ctx=shadow.getContext('2d')
@@ -76,7 +78,8 @@ function resize(){
  camera.updateProjectionMatrix();render()
 }
 function home(){
- camera.position.set(156,-212,186)
+ if(print&&side.length===1)camera.position.set(102,-284,100)
+ else camera.position.set(156,-212,186)
  camera.zoom=1
  camera.lookAt(0,0,0)
  controls?.update();resize()
@@ -94,7 +97,7 @@ try{
 }catch(e){console.warn(e);renderer=null;$('tools').hidden=true}
 function present(){
  mesh.rotation.x=flipped?Math.PI:0
- const z=mesh.geometry.boundingBox.min.z
+ const z=(print?.object||mesh).geometry.boundingBox.min.z
  contact.position.z=z-.02
  grid.position.z=z-.04
  contact.visible=grid.visible&&camera.position.z>0
@@ -117,6 +120,7 @@ for(const button of document.querySelectorAll('[data-side]')){
  button.onclick=()=>setSingle(button.dataset.side==='0')
 }
 function selectType(type,reset=false){
+ if(print)leavePrint()
  const sameGroup=type in floors&&p?.type in floors&&!reset
  p=sameGroup?{...p,type}:{type,width:type==='plate'?4:2,depth:type==='plate'?4:2,back:'flat',seed:1,scale:1,straight:4,style:'pillar',rise:type==='stalagmite'?36:1.75}
  if(reset&&type in floors)$('sides').setAttribute('aria-checked','true')
@@ -200,11 +204,98 @@ async function update(reset){
   $('save').disabled=false
  }catch(e){if(v!==version)return;console.error(e);$('notice').textContent='Could not load this model. Try resetting.'}
 }
+for(const [id,title] of Object.entries(orientations)){
+ const btn=document.createElement('button')
+ btn.textContent=id.length===1?'Side '+id:id
+ btn.title=title
+ btn.dataset.bed=id
+ btn.onclick=()=>place(id)
+ $('orientations').append(btn)
+}
+function clearPreview(){
+ clearTimeout(timer)
+ if(print){scene.remove(print.object);print.dispose();print=null}
+}
+function enterPrint(){
+ oldView={span,scale:contact.scale.clone(),camera:camera.position.clone(),zoom:camera.zoom,size:$('size').textContent}
+ document.body.classList.add('printing')
+ $('editor').hidden=true
+ $('processing').hidden=false
+ $('processing').scrollTop=0
+ $('flip').hidden=true
+ $('save').innerHTML=icon('Download')+'Download STL'
+ mesh.visible=false
+ place(p.type in floors?'1':p.type==='stairs'?'4':'F2')
+}
+function leavePrint(){
+ clearPreview()
+ document.body.classList.remove('printing')
+ $('editor').hidden=false
+ $('processing').hidden=true
+ $('flip').hidden=!(p.type in floors)||p.single
+ $('save').innerHTML=icon('Printer')+'Prepare Print'
+ $('notice').textContent=''
+ $('size').textContent=oldView.size
+ mesh.visible=true
+ span=oldView.span
+ contact.scale.copy(oldView.scale)
+ camera.position.copy(oldView.camera);camera.zoom=oldView.zoom
+ camera.lookAt(0,0,0);controls?.update();present();resize()
+}
+function place(id){
+ clearPreview()
+ side=id
+ for(const b of $('orientations').children)b.setAttribute('aria-pressed',String(b.dataset.bed===id))
+ const face=id==='F1'?names[p.type]:p.single?'Smooth':names[p.back]
+ $('orientationHint').textContent=p.type in floors&&id.length>1?face+' against the bed':orientations[id]
+ print=preview(mesh,id)
+ scene.add(print.object)
+ const {x,y,z}=print.size
+ $('size').textContent='Print preview · '+(id.length===1?'Side '+id:id)
+ $('printHeight').textContent=Number(z.toFixed(2))+' mm'
+ contact.scale.set(x*1.44,y*1.44,1)
+ span=Math.max(x+y*.74,y+x*.74,z*1.72+(x+y)*.45)
+ if(id.length===1)span=Math.max(1.48*x+.54*y,1.52*z+.52*y+.22*x)
+ home();present();analyze()
+}
+function analyze(){
+ clearTimeout(timer)
+ print.stop()
+ const nozzle=$('nozzle').valueAsNumber,layer=$('layer').valueAsNumber
+ const error=!$('nozzle').validity.valid||!nozzle?'Enter a nozzle size from 0.1 to 2 mm.':
+  !$('layer').validity.valid||!layer||layer>nozzle?'Enter a layer height from 0.04 to '+Math.min(nozzle,1)+' mm.':''
+ $('problem').textContent=error
+ $('analysis').hidden=true
+ $('notice').textContent=error?'Check print settings':'Analyzing layers…'
+ print.object.visible=false
+ render()
+ if(error)return
+ const fail=()=>{$('notice').textContent='Preview unavailable. Try changing the print settings.'}
+ timer=setTimeout(()=>{
+  try{
+   print.analyze(nozzle,layer,({layers,weak})=>{
+    $('notice').textContent=renderer?'':'WebGL is required for the heatmap.'
+    $('analysis').hidden=false
+    $('cut').max=layers
+    $('cut').value=layers
+    $('weak').textContent=weak.toFixed(1)+'%'
+    print.object.visible=true
+    $('cut').oninput()
+   },fail)
+  }catch(e){console.error(e);fail()}
+ },100)
+}
+$('nozzle').oninput=$('layer').oninput=analyze
+$('cut').oninput=()=>{
+ const l=Number($('cut').value),max=Number($('cut').max)
+ $('layerCount').textContent=l+' / '+max
+ print.clip(l,l===max);render()
+}
+$('edit').onclick=leavePrint
 $('save').onclick=()=>{
+ if(!print){enterPrint();return}
  const obj=new T.Mesh(mesh.geometry)
- if(p.type in floors&&!p.single)obj.rotation.x=Math.PI/2
- if(p.type==='stairs')obj.rotation.y=-Math.PI/2
- obj.updateMatrixWorld()
+ orient(obj,side)
  obj.position.z=-new T.Box3().setFromObject(obj,true).min.z
  obj.updateMatrixWorld()
  const data=new STLExporter().parse(obj,{binary:true})
@@ -212,7 +303,7 @@ $('save').onclick=()=>{
  link.href=URL.createObjectURL(new Blob([data],{type:'model/stl'}))
  const surface=p.single?'single':p.back+'-double'
  const tag=p.type in floors?p.type+'-'+surface+'-'+p.width+'x'+p.depth+'-seed'+p.seed+(usesMaps()?'-scale'+p.scale:''):p.type==='plate'?'plate-'+p.width+'x'+p.depth+'-'+p.straight+'mm':(p.type==='pillar'?p.style+'-pillar':p.type)+'-'+p.rise
- link.download='FinityForge-'+tag+'.stl'
+ link.download='FinityForge-'+tag+'-bed'+side+'.stl'
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
 selectType('cobble')

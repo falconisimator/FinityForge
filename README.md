@@ -16,10 +16,18 @@ The four [CC0 ambientCG](https://docs.ambientcg.com/license/) displacement maps 
 
 Double-sided floors have tapered edges on both faces. Use the orange Flip tile button to inspect the reverse. Single-sided floors keep the same tapered underside with a smooth bottom. Their vertical sides carry the top texture to the full footprint. An ambientCG texture spans the entire single-sided grid.
 
+## Prepare Print
+
+Choose **Prepare Print** to put a floor on side 1. Sides 1–4 put the front, right, back or left edge down. F1 places the primary texture on the bed and F2 places the reverse on the bed. The processing panel defaults to a 0.4 mm nozzle and 0.2 mm layers. Use **Edit tile** to return without losing the design.
+
+The preview intersects the mesh with horizontal planes and samples outward slopes at intervals of at most half a nozzle diameter. It estimates overhang from the nearest previous contour and averages the angles per triangle. Unsampled facets use their geometric angle. Green represents vertical or upward surfaces, yellow is 45° from vertical and red is a horizontal underside or no nearby contour. The first layer is supported by the bed.
+
+Low overlap estimates the share of perimeter length where outward movement exceeds half the assumed line width (one nozzle diameter). The estimate does not simulate bridges, supports, extrusion, infill or printer-specific toolpaths. Use a slicer for final verification and G-code. The layer slider only clips the preview. **Download STL** always exports the complete mesh in the selected orientation.
+
 ## Printing
 
 - Floors use a 7 mm body, a 3 mm central band and the FinityForge 35° edge profile. The pitch is 25.4 mm and a single tile measures 25.1 mm across. Use the matching open baseplate, which defaults to a 4 mm straight wall below the taper.
-- Double-sided floors and stairs export on edge. Use a brim if needed. Single-sided floors export with the smooth base down. Other parts export upright. Check overhangs and dimensions in your slicer.
+- Floors and stairs start on edge. For single-sided floors, choose F2 to put the smooth base down. Other parts start upright.
 - Pillars, stairs and ladders default to 1.75 units of rise (44.45 mm). The ladder extends above the landing. Use the same rise for parts on one level.
 - The pillar and stalagmite meshes are reduced versions of the FinityForge models. These designs have been checked digitally and still need physical fit testing.
 

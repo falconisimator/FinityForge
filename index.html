@@ -18,7 +18,7 @@
    <path d="M9.5 16 5 11.6C2.5 9 6.5 5.2 9.5 8.5c3-3.3 7 .5 4.5 3.1Z" fill="#ff6855"/>
   </svg>Ko-fi
  </a>
- <button id="save" disabled><i data-i="Download"></i>Prepare Print</button>
+ <button id="save" disabled><i data-i="Printer"></i>Prepare Print</button>
 </header>
 <nav>
  <h2>Tile library</h2>
@@ -41,10 +41,37 @@
  </div>
  <div class="hint">Drag to rotate &nbsp; · &nbsp; Scroll to zoom</div>
 </main>
-<aside>
+<aside id="editor">
  <div class="row"><h2>Settings</h2><button id="reset" title="Reset settings"><i data-i="RotateCcw"></i>Reset</button></div>
  <div id="settings"></div>
  <section><h3>Dimensions</h3><div id="dims"></div></section>
+</aside>
+<aside id="processing" hidden>
+ <div class="row"><h2>Processing</h2><button id="edit">← Edit tile</button></div>
+ <section>
+  <h3>On the print bed</h3>
+  <div id="orientations" role="group" aria-label="Print orientation"></div>
+  <p id="orientationHint" class="map-help"></p>
+ </section>
+ <section>
+  <h3>Print settings</h3>
+  <label class="row">Nozzle size<input id="nozzle" type="number" step="any" min="0.1" max="2" value="0.4"> mm</label>
+  <label class="row">Layer height<input id="layer" type="number" step="any" min="0.04" max="1" value="0.2"> mm</label>
+  <p id="problem" role="alert"></p>
+ </section>
+ <section>
+  <h3>Overhang angle</h3>
+  <div class="gradient"></div>
+  <div class="row ticks"><span>0°</span><strong>45°</strong><span>90°</span></div>
+  <p class="map-help">From vertical. Yellow marks 45°. Red indicates a nearly horizontal underside.</p>
+ </section>
+ <section id="analysis">
+  <div class="row"><h3>Layer preview</h3><output id="layerCount" for="cut"></output></div>
+  <input id="cut" type="range" min="1" max="1" value="1" aria-label="Show layers up to">
+  <div class="row">Print height <b id="printHeight"></b></div>
+  <div class="row">Low overlap <b id="weak"></b></div>
+  <p class="map-help">Estimated perimeter with less than 50% bead overlap at nozzle width. Check supports and bridges in your slicer.</p>
+ </section>
 </aside>
 <script src="site.js" defer></script>
 </body></html>
