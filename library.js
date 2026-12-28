@@ -18,8 +18,8 @@ function element(tag,text){
  return el
 }
 
-export function library({floors,pillars,names,current,open}){
- const dialog=$('builder'),save=$('saveDialog')
+export function library({floors,pillars,names,current,open,exitPrint}){
+ const workspace=$('builder'),save=$('saveDialog')
  const raw=read(tileKey)
  let tiles=[]
  for(const t of Array.isArray(raw)?raw:[]){
@@ -34,6 +34,7 @@ export function library({floors,pillars,names,current,open}){
  let board=restoreBoard(read(boardKey),tiles)
  let selected=tiles.find(t=>!t.missing),turn=0,flip=false,erase=false,view
  const history=[]
+ let mode='generator'
  const hint=text=>{$('sceneHint').textContent=text}
  const status=text=>{$('sceneSaved').textContent=text}
  function choose(tile){
@@ -45,7 +46,8 @@ export function library({floors,pillars,names,current,open}){
   for(const button of $('savedTiles').children)button.setAttribute('aria-pressed',String(button.dataset.id===selected?.id))
   $('emptyLibrary').hidden=tiles.length>0
   $('tileActions').hidden=!selected
-  $('loadDesign').disabled=!!selected?.missing
+  $('libraryStatus').textContent=''
+  $('useInScene').disabled=$('loadDesign').disabled=!!selected?.missing
   $('turnPiece').disabled=!selected||erase
   $('flipPiece').disabled=!selected?.reversible||erase
   $('flipPiece').setAttribute('aria-pressed',String(flip))
@@ -118,9 +120,19 @@ export function library({floors,pillars,names,current,open}){
   if(error)return hint(error)
   commit({...board,items:[...board.items,item]})
  }
- function show(){
-  dialog.showModal()
+ function show(next){
+  exitPrint()
+  if(mode===next)return
+  if(mode==='openScene')view?.close()
+  mode=next
+  for(const button of $('workspaces').children)button.setAttribute('aria-pressed',String(button.id===mode))
+  workspace.hidden=mode==='generator'
+  document.body.classList.toggle('browsing',!workspace.hidden)
+  workspace.classList.toggle('libraryOnly',mode==='myTiles')
+  window.scrollTo(0,0)
+  if(workspace.hidden)return
   list()
+  if(mode==='myTiles')return
   if(selected)$('savedTiles').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})
   try{
    view??=sceneView($('boardView'),{inspect,click,error:hint,erasing:()=>erase})
@@ -146,15 +158,22 @@ export function library({floors,pillars,names,current,open}){
  $('clearScene').onclick=()=>{if(confirm('Clear the scene? Saved tiles will stay in your library.'))commit({...board,items:[]})}
  $('topView').onclick=()=>view?.home(true)
  $('resetSceneView').onclick=()=>view?.home()
- $('exitScene').onclick=$('addDesign').onclick=()=>dialog.close()
- dialog.onclose=()=>view?.close()
- $('openScene').onclick=$('myTiles').onclick=show
- $('loadDesign').onclick=()=>{dialog.close();open(selected)}
+ for(const button of $('workspaces').children)button.onclick=()=>show(button.id)
+ $('addDesign').onclick=()=>show('generator')
+ $('useInScene').onclick=()=>{choose(selected);show('openScene')}
+ $('loadDesign').onclick=()=>{show('generator');open(selected)}
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!workspace.hidden&&!document.querySelector('dialog[open]'))show('generator')
+ })
+ const warn=text=>{
+  if(mode==='myTiles')$('libraryStatus').textContent=text
+  else hint(text)
+ }
  $('deleteDesign').onclick=()=>{
-  if(board.items.some(b=>b.id===selected.id))return hint('Erase this tile from the scene before deleting it.')
+  if(board.items.some(b=>b.id===selected.id))return warn('Erase this tile from the scene before deleting it.')
   if(!confirm('Delete “'+selected.name+'” from My tiles?'))return
   const next=tiles.filter(t=>t!==selected)
-  if(!write(tileKey,next))return hint('Could not update browser storage.')
+  if(!write(tileKey,next))return warn('Could not update browser storage.')
   tiles=next
   history.length=0
   selected=tiles[0]
@@ -192,9 +211,9 @@ export function library({floors,pillars,names,current,open}){
   selected=tile
   turn=0;flip=false;erase=false
   save.close()
-  $('myTiles').textContent='My tiles ('+tiles.length+')'
+  $('saveTile').lastChild.textContent='Saved to library ✓'
+  setTimeout(()=>{$('saveTile').lastChild.textContent='Save to library'},1800)
  }
- $('myTiles').textContent='My tiles ('+tiles.length+')'
  $('myTiles').disabled=$('openScene').disabled=false
  return {inUse:key=>tiles.some(({design:p,reversible})=>p.type===key||(reversible&&p.back===key))}
 }

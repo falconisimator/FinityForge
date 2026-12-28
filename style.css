@@ -5,7 +5,6 @@ body{margin:0;display:grid;grid-template-columns:clamp(270px,18vw,290px) 1fr cla
 header,button,a,.row,#tools,nav button,.step{display:flex;align-items:center}
 header{grid-column:1/-1;border-bottom:1px solid var(--line);padding:0 26px;gap:11px}
 header b{font-size:23px;letter-spacing:-1px;font-weight:760}
-header span{border-left:1px solid #d6d7d8;margin-left:9px;padding:4px 20px;color:var(--muted);font-weight:500}
 a,button{justify-content:center;cursor:pointer;background:transparent;color:inherit;border:0;text-decoration:none;gap:8px;font:inherit;font-weight:550;padding:8px;border-radius:7px}
 a:first-of-type{margin-left:auto}
 #kofi{margin-right:8px}
@@ -100,7 +99,7 @@ label select{margin-top:9px}
  #kofi{font-size:0}
  header{gap:3px;padding:0 8px}
 }
-@media(max-width:360px){header img{display:none}header b{font-size:16px}#save{padding:9px 6px}}
+@media(max-width:360px){header img{display:none}header b{font-size:16px}#save{padding:9px 6px}#save svg{display:none}}
 
 .map-help{font-size:12px;line-height:1.55;color:var(--muted);margin:14px 0 0}
 #notice:not(:empty){background:white;padding:10px 14px;border-radius:8px;box-shadow:0 2px 6px #0001}
@@ -209,21 +208,36 @@ body.printing .sides{display:none}
 }
 
 /* Named tile configurations and scene workspace */
-#openScene,#saveTile,#myTiles,#builder button{border:1px solid #dfe2e4;font-size:13px}
-#openScene,#saveTile,#builder #addDesign{background:#fff5ee;color:#aa3909;border-color:#ffc4a5}
-#openScene{margin-left:10px;padding:10px 13px}
+#saveTile,#builder button{border:1px solid #dfe2e4;font-size:13px}
+#saveTile,#builder #addDesign{background:#fff5ee;color:#aa3909;border-color:#ffc4a5}
+#workspaces{display:flex;gap:3px;padding:4px;border-radius:11px;background:#f3f4f5;margin-left:12px}
+#workspaces button{font-size:13px;gap:7px;white-space:nowrap;padding:10px 13px;color:#505761}
+#workspaces button:hover{background:#fff}
+#workspaces button[aria-pressed=true]{color:#b43e09;background:white;box-shadow:0 1px 4px #10182220}
+#workspaces button[aria-pressed=true] svg{color:var(--accent)}
+body.browsing :is(nav,main,aside,header #save){display:none}
+body.browsing{height:100dvh}
+#builder{display:flex;flex-direction:column;grid-column:1/-1;min-height:0;flex:1}
+#builder:not(.libraryOnly) :is(#useInScene,#libraryStatus),#builder.libraryOnly :is(#scenePanel,#stage){display:none}
+#builder.libraryOnly #sceneBody{display:block;overflow:auto;background:#f6f7f8}
+.libraryOnly #palettePanel{max-width:1180px;margin:auto;padding:28px 20px}
+.libraryOnly #savedTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(158px,100%),1fr));gap:14px;overflow:visible}
+.libraryOnly #savedTiles button{flex-direction:column;align-items:stretch;background:white;border-radius:12px;padding:10px;gap:10px}
+#builder.libraryOnly #savedTiles button[aria-pressed=true]{background:#fff4ec}
+.libraryOnly #savedTiles img{width:100%;height:auto;aspect-ratio:1;border-radius:8px}
+.libraryOnly #tileActions{position:sticky;bottom:8px;background:white;padding:10px;border:1px solid var(--line);border-radius:11px;justify-content:start;flex-wrap:wrap}
+.libraryOnly #deleteDesign{margin-left:auto}
+#libraryStatus{color:#ae3c09}
+#sceneSaved:not(:empty){margin-bottom:14px}
 #libraryActions{margin-top:16px;flex-wrap:wrap}
 #libraryActions button{flex:auto;font-size:12px;padding:9px 5px;gap:3px}
-#saveDialog,#builder{border:0;border-radius:16px;color:inherit;padding:22px;box-shadow:0 12px 50px #19263429}
-#saveDialog::backdrop,#builder::backdrop{background:#20293066}
+#saveDialog{border:0;border-radius:16px;color:inherit;padding:22px;box-shadow:0 12px 50px #19263429}
+#saveDialog::backdrop{background:#20293066}
 #saveDialog{width:min(360px,94vw)}
 #tileName{display:block;width:100%;margin-top:8px;font:inherit;border:1px solid #c9cdd0;border-radius:7px;padding:10px}
 #saveMessage,#deleteDesign,#clearScene{color:#ae3c09}
 .primary{background:var(--accent);color:white;padding:10px 16px}
-.primary:hover,#openScene:hover,#saveTile:hover{background:#c94411;color:white}
-#builder{width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border-radius:0;overflow:hidden}
-#builder[open]{display:flex;flex-direction:column}
-.sceneHead{flex:none;padding:13px 22px;border-bottom:1px solid var(--line);gap:18px}
+.primary:hover,#saveTile:hover{background:#c94411;color:white}
 #sceneSaved{font-size:12px;color:var(--muted);margin-right:auto}
 #sceneBody{min-height:0;flex:1;display:grid;grid-template-columns:260px 1fr 250px}
 #palettePanel,#scenePanel{padding:21px 16px;overflow:auto;overflow-wrap:anywhere}
@@ -246,14 +260,23 @@ body.printing .sides{display:none}
 #scenePanel section .row button{flex:1}
 #scenePanel #clearScene{flex:none}
 #parts b{white-space:nowrap}
-@media(max-width:940px){
- #openScene{font-size:12px;margin:0;padding:8px}
+@media(max-width:1080px){
+ header{padding:0 12px;gap:6px}
+ header b{font-size:18px}
+ #workspaces{margin:0}
+ #workspaces button{font-size:12px;padding:9px 7px}
+ #workspaces svg{display:none}
  #sceneBody{grid-template-columns:208px 1fr 200px}
 }
-@media(max-width:760px){
- header{height:auto;flex-wrap:wrap;padding:9px 10px}
- #openScene{order:6;width:100%}
- .sceneHead{padding:10px;gap:8px}
+@media(max-width:850px){
+ header{height:auto;flex-wrap:wrap;padding:9px 10px;flex:none}
+ header a{flex-shrink:0}
+ #workspaces{order:6;width:100%}
+ #workspaces button{flex:1;padding:9px 3px}
+ .libraryOnly #palettePanel{padding:16px 10px}
+ .libraryOnly #savedTiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .libraryOnly #tileActions{gap:4px;padding:6px}
+ #builder.libraryOnly #tileActions button{font-size:11px;padding:8px 5px}
  #sceneSaved{font-size:10px}
  #sceneBody{display:flex;flex-direction:column;overflow:auto}
  #stage{min-height:380px;flex:1}

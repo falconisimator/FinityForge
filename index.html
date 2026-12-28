@@ -4,12 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinityForge · Tile Generator</title>
-<link rel="stylesheet" href="style.css?v=835304dc24ec">
+<link rel="stylesheet" href="style.css?v=bab14290a511">
 <link rel="icon" href="logo.svg">
 </head>
 <body>
 <header>
- <img src="logo.svg" width="36" alt=""><b>FinityForge</b><button id="openScene" disabled><i data-i="Grid2x2"></i>Scene builder</button>
+ <img src="logo.svg" width="36" alt=""><b>FinityForge</b>
+ <div id="workspaces" role="group" aria-label="Workspace">
+  <button id="generator" aria-pressed="true"><i data-i="Box"></i>Tile generator</button>
+  <button id="myTiles" aria-pressed="false" disabled><i data-i="Library"></i>Library</button>
+  <button id="openScene" aria-pressed="false" disabled><i data-i="Grid2x2"></i>Scene builder</button>
+ </div>
  <a href="https://github.com/falconisimator/FinityForge" target="_blank" rel="noopener" title="View on GitHub" aria-label="View on GitHub"><i data-i="Github"></i></a>
  <a id="kofi" href="https://ko-fi.com/finityforge" target="_blank" rel="noopener noreferrer" title="Support FinityForge on Ko-fi" aria-label="Support FinityForge on Ko-fi">
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -21,7 +26,7 @@
  <button id="save" disabled><i data-i="Printer"></i>Prepare Print</button>
 </header>
 <nav>
- <h2>Tile library</h2>
+ <h2>Tile types</h2>
  <div class="sides" role="group" aria-label="Floor tile type">
   <button data-side="0">Single-sided</button>
   <button id="sides" role="switch" aria-label="Double-sided floors" aria-checked="true"></button>
@@ -45,7 +50,6 @@
  <div class="row"><h2>Settings</h2><button id="reset" title="Reset settings"><i data-i="RotateCcw"></i>Reset</button></div>
  <div class="row" id="libraryActions">
   <button id="saveTile" disabled><i data-i="Plus"></i>Save to library</button>
-  <button id="myTiles" disabled>My tiles</button>
  </div>
  <div id="settings"></div>
  <section id="filament">
@@ -160,18 +164,14 @@
   <div class="row"><button type="button" id="cancelTile">Cancel</button><button class="primary">Save tile</button></div>
  </form>
 </dialog>
-<dialog id="builder" aria-labelledby="sceneTitle">
- <div class="row sceneHead">
-  <h2 id="sceneTitle">Scene builder</h2>
-  <span id="sceneSaved" role="status"></span>
-  <button id="exitScene">← Generator</button>
- </div>
+<div id="builder" hidden>
  <div id="sceneBody">
   <div id="palettePanel">
    <div class="row"><h2>My tiles</h2><button id="addDesign">+ New tile</button></div>
    <div id="savedTiles"></div>
+   <p id="libraryStatus" role="status"></p>
    <p class="map-help" id="emptyLibrary">Start in the generator. Choose a tile, set its size and colors, then select Save to library.</p>
-   <div class="row" id="tileActions"><button id="loadDesign">Open in generator</button><button id="deleteDesign">Delete</button></div>
+   <div class="row" id="tileActions"><button id="loadDesign">Open in generator</button><button id="useInScene">Use in scene</button><button id="deleteDesign">Delete</button></div>
   </div>
   <div id="stage">
    <div id="boardView"></div>
@@ -181,6 +181,7 @@
    <div id="sceneHint" role="status"></div>
   </div>
   <div id="scenePanel">
+   <div id="sceneSaved" role="status"></div>
    <h2>Grid</h2>
    <div class="row" id="boardSize">
     <label>Width<select id="boardWidth"></select></label>×
@@ -200,6 +201,6 @@
    </section>
   </div>
  </div>
-</dialog>
-<script src="site.js?v=5831d9489168" defer></script>
+</div>
+<script src="site.js?v=ae87aff48a21" defer></script>
 </body></html>

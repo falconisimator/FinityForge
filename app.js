@@ -4,7 +4,7 @@ import {saved,remember,limits,tileSettings} from './settings.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
-import {Printer,Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink} from 'lucide'
+import {Printer,Download,Plus,Minus,Scan,Box,Library,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink} from 'lucide'
 import {maps,registerMap,forgetMap,floors as original} from './surfaces.js'
 import {pillars} from './structures.js'
 import {designMesh} from './model.js'
@@ -15,7 +15,7 @@ import {appearancePanel} from './appearance.js'
 
 const $=id=>document.getElementById(id)
 function icon(name){
- const data={Printer,Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink}[name]
+ const data={Printer,Download,Plus,Minus,Scan,Box,Library,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink}[name]
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+data.map(([tag,o])=>'<'+tag+' '+Object.entries(o).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'
 }
 document.querySelectorAll('i').forEach(el=>el.outerHTML=el.dataset.i==='Github'?'GitHub '+icon('ExternalLink'):icon(el.dataset.i))
@@ -141,6 +141,7 @@ function render(){
 function resize(){
  if(!renderer)return
  const w=main.clientWidth,h=main.clientHeight
+ if(!w||!h)return
  renderer.setSize(w,h,false)
  const unit=span/Math.min(w,h*.95)
  camera.left=-w*unit/2;camera.right=-camera.left
@@ -378,6 +379,7 @@ $('save').onclick=()=>{
 $('sides').setAttribute('aria-checked',String(saved.single!==true))
 textures.restore().finally(()=>{
  collection=library({names,floors,pillars,
+  exitPrint:()=>{if(print)leavePrint()},
   current:()=>({design:p,mesh,...appearance.snapshot()}),
   open:tile=>{
    const design=tile.design

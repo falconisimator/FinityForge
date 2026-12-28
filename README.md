@@ -8,7 +8,7 @@ Choose a floor in the library, set the grid size and reverse surface, and use th
 
 ## My tiles and Scene builder
 
-Choose **Save to library** in Settings and give the configuration a unique name. The library stores the dimensions, surfaces, seed, scale, structural options, paint and filament appearance. Print preferences remain separate. Use **My tiles** to select a saved configuration and **Open in generator** to edit or print it. Save edits under a new name to keep the original.
+Choose **Save to library** in Settings and give the configuration a unique name. The library stores the dimensions, surfaces, seed, scale, structural options, paint and filament appearance. Print preferences remain separate. Choose **Library** in the header to browse saved tiles. Select a configuration and choose **Open in generator** to edit or print it, or **Use in scene** to place it. Save edits under a new name to keep the original.
 
 Open **Scene builder** and choose a saved tile on the left. Click a grid cell to place the lower-left corner of its footprint. Place copies with more clicks. Rotate in quarter turns or flip reversible floors before placing. Top view helps with precise placement. Drag to orbit, right-drag to pan and scroll to zoom.
 
