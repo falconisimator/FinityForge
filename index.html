@@ -20,7 +20,15 @@
  </a>
  <button id="save" disabled><i data-i="Download"></i>Download STL</button>
 </header>
-<nav><h2>Tile library</h2><div id="library"></div></nav>
+<nav>
+ <h2>Tile library</h2>
+ <div class="sides" role="group" aria-label="Floor tile type">
+  <button data-side="0">Single-sided</button>
+  <button id="sides" role="switch" aria-label="Double-sided floors" aria-checked="true"></button>
+  <button data-side="1">Double-sided</button>
+ </div>
+ <div id="library"></div>
+</nav>
 <main>
  <div class="title"><h1 id="name"></h1><div id="size"></div></div>
  <canvas id="axis" width="164" height="164" aria-hidden="true"></canvas>

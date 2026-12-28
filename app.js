@@ -107,10 +107,21 @@ $('flip').onclick=()=>{$('flip').setAttribute('aria-pressed',String(flipped=!fli
 for(const [id,k] of [['in',1.22],['out',1/1.22]])$(id).onclick=()=>{camera.zoom=T.MathUtils.clamp(camera.zoom*k,.42,6);resize()}
 
 let p
+function setSingle(single){
+ $('sides').setAttribute('aria-checked',String(!single))
+ p.single=single
+ if(p.type in floors)selectType(p.type)
+}
+$('sides').onclick=()=>setSingle(!p.single)
+for(const button of document.querySelectorAll('[data-side]')){
+ button.onclick=()=>setSingle(button.dataset.side==='0')
+}
 function selectType(type,reset=false){
  const sameGroup=type in floors&&p?.type in floors&&!reset
  p=sameGroup?{...p,type}:{type,width:type==='plate'?4:2,depth:type==='plate'?4:2,back:'flat',seed:1,scale:1,straight:4,style:'pillar',rise:type==='stalagmite'?36:1.75}
- document.querySelectorAll('nav button').forEach(el=>el.setAttribute('aria-current',el.dataset.type===type))
+ if(reset&&type in floors)$('sides').setAttribute('aria-checked','true')
+ p.single=$('sides').getAttribute('aria-checked')==='false'
+ document.querySelectorAll('#library button').forEach(el=>el.setAttribute('aria-current',el.dataset.type===type))
  flipped=false;$('flip').setAttribute('aria-pressed','false')
  $('flip').hidden=!(type in floors)||Boolean(p.single)
  $('name').textContent=names[type]
@@ -129,8 +140,6 @@ function settings(){
  }
  const floor=p.type in floors,plate=p.type==='plate'
  let html=''
- if(floor)html+=section('Tile type','<div class="sides" role="group" aria-label="Tile type">'+
-  ['Single-sided','Double-sided'].map((name,i)=>'<button data-side="'+i+'" aria-pressed="'+(Boolean(p.single)===(i===0))+'">'+name+'</button>').join('')+'</div>')
  if(floor||plate)html+=section('Grid size',step('Width','width',1,plate?10:4)+step('Depth','depth',1,plate?10:4))
  if(floor){
   let body=p.single?'':pick('Reverse face','back',floors)
@@ -141,11 +150,6 @@ function settings(){
  }else if(plate)html+=section('Profile',step('Straight wall (mm)','straight',2,8,.5))
  else html+=section('Structure',(p.type==='pillar'?pick('Pillar style','style',pillars):'')+(p.type==='stalagmite'?step('Height (mm)','rise',24,52,2):step('Rise (units)','rise',1,2.5,.25)))
  $('settings').innerHTML=html
- for(const button of document.querySelectorAll('[data-side]'))button.onclick=()=>{
-  p.single=button.dataset.side==='0'
-  selectType(p.type)
-  document.querySelector('[data-side="'+button.dataset.side+'"]').focus({preventScroll:true})
- }
  for(const el of document.querySelectorAll('[data-key]')){
   function change(){
    const key=el.dataset.key

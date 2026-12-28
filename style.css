@@ -42,9 +42,14 @@ h1{font-size:26px;letter-spacing:-.95px;font-weight:675}
 #tools #flip svg{width:24px;height:24px}
 #tools #flip:hover{background:#bd400c}
 #tools #flip[aria-pressed=true]{background:#bd400c;box-shadow:inset 0 2px 3px #0002}
-.sides{display:flex;padding:3px;background:#f2f3f4;border-radius:9px}
-.sides button{flex:1;font-size:12px;padding:10px 2px;white-space:nowrap}
-.sides [aria-pressed=true]{background:white;box-shadow:0 1px 4px #0002;color:#bf420d}
+.sides{display:flex;align-items:center;justify-content:center;gap:6px;margin:12px 0 0;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.sides button{width:auto;min-height:32px;padding:0;border:none;font-size:11.5px;letter-spacing:-.25px;color:var(--muted);white-space:nowrap}
+.sides [data-side]:hover{background:none;text-decoration:underline}
+.sides:has([aria-checked=false]) [data-side="0"],.sides [aria-checked=true]+button{font-weight:680;color:#b43c0d}
+#sides{width:38px;flex-shrink:0;min-height:22px;border-radius:14px;background:var(--accent);padding:3px}
+#sides:before{content:'';height:16px;width:16px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003}
+#sides[aria-checked=true]:before{margin-left:auto}
+#sides:hover{background:#c94411}
 [aria-pressed=true]{color:var(--accent);background:#fff1e9}
 hr{height:20px;margin:0 4px;border:0;border-left:1px solid var(--line)}
 .hint{bottom:22px;font-size:12px;color:var(--muted)}
@@ -71,7 +76,8 @@ label select{margin-top:9px}
  header{height:62px;padding:0 12px;gap:6px}header b{font-size:18px}header img{width:27px}header span,nav h2,nav h3,.hint{display:none}
  #kofi{margin-right:0}#save{font-size:12px;padding:10px;gap:5px}
  nav{padding:7px;border-bottom:1px solid var(--line)}
- #library{display:flex;gap:4px}nav button{width:auto;flex-shrink:0;gap:6px;font-size:12px}
+ #library{display:flex;overflow-x:auto;gap:4px}nav button{width:auto;flex-shrink:0;gap:6px;font-size:12px}
+ .sides{margin:0 0 4px;padding-bottom:4px;gap:12px}.sides button{font-size:13px}
  main{height:clamp(340px,49dvh,520px)}
  .title{top:14px;left:16px}h1{font-size:20px}#axis{width:60px;height:60px;top:6px;right:8px}
  #tools{bottom:14px}#tools button{padding:7px}
