@@ -1,5 +1,6 @@
 import {mapFromZip} from './archive.js'
 import {paletteFromPixels} from './paint.js'
+import {renderSample} from './sample.js'
 const $=id=>document.getElementById(id)
 const media='https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/'
 const source='https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/'
@@ -65,9 +66,7 @@ async function decode(blob){
   bytes[k]=v
  }
  if(max===min)throw Error('This image has no height variation. Choose another map.')
- const thumb=canvas(72)
- thumb.drawImage(ctx.canvas,0,0,72,72)
- return {bytes,thumbnail:thumb.canvas.toDataURL('image/jpeg',.8)}
+ return bytes
 }
 async function exportMap(item){
  const bytes=await read('pixels',item.key)
@@ -91,6 +90,25 @@ function button(label,action){
 export function textureBrowser({presets,register,remove,select}){
  const dialog=$('textures'),search=$('textureSearch'),status=$('textureStatus'),grid=$('textureGrid')
  const library=new Map()
+ // Share renders across the sidebar and browser. Discard them with the record.
+ const previews=new WeakMap()
+ let queue=Promise.resolve()
+ async function thumbnail(img,key){
+  const item=library.get(key)
+  if(!item)return
+  if(!previews.has(item)){
+   const task=queue.then(async()=>{
+    await new Promise(resolve=>requestAnimationFrame(resolve))
+    const bytes=await read('pixels',key)
+    if(bytes&&library.get(key)===item)return renderSample(key,bytes)
+   }).catch(()=>item.thumbnail)
+   previews.set(item,task)
+   queue=task
+  }
+  const src=await previews.get(item)
+  if(src)img.src=src
+  else img.hidden=true
+ }
  let catalog=[],page=0,saved=false,busy=false,controller
  function updateCount(){
   $('savedOnly').textContent='Downloaded ('+library.size+')'
@@ -141,13 +159,12 @@ export function textureBrowser({presets,register,remove,select}){
     file=result.image
     item={...item,kind:result.color?'Color':'Displacement'}
    }
-   const {bytes,thumbnail}=await decode(file)
+   const bytes=await decode(file)
    if(item.kind==='Color')item={...item,palette:await samplePalette(file)}
    if(signal.aborted)return
-   const record={...item,thumbnail}
-   await write(record,bytes)
-   add(record)
-   if(!signal.aborted)use(record)
+   await write(item,bytes)
+   add(item)
+   if(!signal.aborted)use(item)
   }catch(e){
    if(signal.aborted)return
    status.textContent=e.name==='QuotaExceededError'?'Storage full. Remove a saved texture and retry.':
@@ -178,7 +195,8 @@ export function textureBrowser({presets,register,remove,select}){
    const card=document.createElement('article')
    const img=new Image()
    img.alt=''
-   img.src=item.thumbnail||media+item.id+'.webp'
+   if(existing)thumbnail(img,item.key)
+   else img.src=item.thumbnail||media+item.id+'.webp'
    img.onerror=()=>{img.hidden=true}
    const title=document.createElement(item.id?'a':'strong')
    title.textContent=item.title
@@ -268,5 +286,5 @@ export function textureBrowser({presets,register,remove,select}){
   if(!response.ok)throw Error('Missing color map')
   return samplePalette(await response.blob())
  }
- return {open,restore,suggest,hasSource:key=>!library.has(key)||Boolean(library.get(key).id||library.get(key).palette)}
+ return {open,restore,suggest,thumbnail,hasSource:key=>!library.has(key)||Boolean(library.get(key).id||library.get(key).palette)}
 }

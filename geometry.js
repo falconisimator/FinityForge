@@ -108,9 +108,8 @@ export function prepareMaps({type,back}){
  for(const id of pixels.keys())if(localLoaders.has(id)&&id!==type&&id!==back)pixels.delete(id)
  return Promise.all([type,back].filter(id=>id in maps).map(loadMap))
 }
-function patch(id,seed,scale,n,cols=1,rows=1){
+function patch(id,seed,scale,n,cols=1,rows=1,data=pixels.get(id)){
  const [x,y,width,height]=crops[id]
- const data=pixels.get(id)
  const u=x+width/2+(seed===1?0:1024*hash(seed,33,12))
  const v=y+width/2+(seed===1?0:1024*hash(seed,14,9))
  const read=(x,y)=>data[(x&1023)+((y&1023)<<10)]
@@ -151,7 +150,7 @@ function continuousTop(type,width,depth,n,seed,scale){
  return (i,j)=>z[j*stride+i]-min
 }
 
-export function build({type,width,depth,back,seed,scale=1,verticalScale=1,straight,single=false}){
+export function build({type,width,depth,back,seed,scale=1,verticalScale=1,straight,single=false,frontPixels}){
  const pos=[],rgb=[],idx=[]
  const faces=[],bevels=[]
  function point(x,y,z,c=1){
@@ -261,7 +260,7 @@ export function build({type,width,depth,back,seed,scale=1,verticalScale=1,straig
    const step=2*face/size,m=size+1,start=pos.length/3
    if(!flip)faces.push({start,m})
    const tileSeed=seed+31*i+421*j
-   const z=kind in maps?patch(kind,tileSeed,scale,size):new Float64Array(m*m)
+   const z=kind in maps?patch(kind,tileSeed,scale,size,1,1,flip?undefined:frontPixels):new Float64Array(m*m)
    if(!(kind in maps))for(let b=0;b<=size;b++)for(let a=0;a<=size;a++)
     z[b*m+a]=relief(kind,a*step,b*step,tileSeed)
    for(let t=m;t<z.length;t++)z[t]=Math.max(z[t],z[t-m]-step*(slope-.01))

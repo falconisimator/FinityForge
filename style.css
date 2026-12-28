@@ -1,7 +1,7 @@
 @font-face{font-family:Inter;src:url(inter.woff2)}
 *{box-sizing:border-box}
 :root{--accent:#de5017;--line:#e4e5e5;--muted:#697077;font:14px Inter,Arial,sans-serif;color:#222629}
-body{margin:0;display:grid;grid-template-columns:clamp(225px,18vw,290px) 1fr clamp(265px,21vw,320px);grid-template-rows:74px 1fr;height:100dvh}
+body{margin:0;display:grid;grid-template-columns:clamp(270px,18vw,290px) 1fr clamp(265px,21vw,320px);grid-template-rows:74px 1fr;height:100dvh}
 header,button,a,.row,#tools,nav button,.step{display:flex;align-items:center}
 header{grid-column:1/-1;border-bottom:1px solid var(--line);padding:0 26px;gap:11px}
 header b{font-size:23px;letter-spacing:-1px;font-weight:760}
@@ -159,11 +159,11 @@ body.printing .sides{display:none}
 }
 #browse{border-color:#f5b294;background:#fff5ee;color:#aa3909;justify-content:center;margin:6px 0 8px;min-height:36px;font-size:13px}
 #browse:hover{background:#ffe5d4}
-#topTextures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-#topTextures button{flex-direction:column;gap:4px;padding:4px;min-width:0;font-size:11px;line-height:1.25}
-#topTextures button:after{display:none}
-#topTextures img{width:100%;height:auto;aspect-ratio:1;border-radius:5px;object-fit:contain;background:#f5f6f7}
-#topTextures span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tileGroup{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tileGroup button{flex-direction:column;gap:4px;padding:4px 1px;min-width:0;font-size:11.5px;line-height:1.25}
+.tileGroup button:after{display:none}
+.tileGroup img{width:100%;height:auto;aspect-ratio:1;border-radius:5px;object-fit:contain;background:#f5f6f7}
+.tileGroup span{letter-spacing:-.2px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #textures{width:min(860px,96vw);max-width:96vw;max-height:92dvh;border:0;border-radius:16px;padding:20px 24px;color:inherit;box-shadow:0 12px 56px #0003}
 #textures[open]{display:flex;flex-direction:column}
 #textures::backdrop{background:#14202b73}
@@ -201,10 +201,12 @@ body.printing .sides{display:none}
 #textures[aria-busy] :is(.textureBar,#textureGrid,#textureFooter){pointer-events:none;opacity:.6}
 @media(max-width:850px){
  #browse{order:-1;padding:4px 10px}
- #topTextures{order:-1;flex:none;width:180px}
- #topTextures button{width:100%;padding:2px}
- #topTextures img{height:46px}
- #topTextures span{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+ #topTextures{order:-1}
+ .tileGroup{display:flex;flex:none}
+ .tileGroup button{width:56px;padding:2px;justify-content:center}
+
+ .tileGroup img{height:46px}
+ .tileGroup span{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
  #textures{padding:12px}
  #textureGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  #textureSearch{flex-basis:100%}

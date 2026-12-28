@@ -21,39 +21,42 @@ const names=Object.assign({},...Object.values(categories))
 const presets=Object.entries(maps).map(([key,title])=>({key,title,id:key,thumbnail:thumbs[key],preset:true}))
 const shortcuts=document.createElement('div')
 shortcuts.id='topTextures'
+shortcuts.className='tileGroup'
 shortcuts.setAttribute('role','group')
 shortcuts.setAttribute('aria-label','Most used textures')
 const browse=document.createElement('button')
 browse.id='browse'
 browse.textContent='Search ambientCG'
+function tileButton(key,select){
+ const b=document.createElement('button'),img=new Image(),label=document.createElement('span')
+ b.dataset.type=key
+ b.title=label.textContent=names[key]
+ img.alt=''
+ if(thumbs[key])img.src=thumbs[key]
+ else textures.thumbnail(img,key)
+ b.append(img,label)
+ b.onclick=()=>select(key)
+ return b
+}
 for(const [group,list] of Object.entries(categories)){
  $('library').insertAdjacentHTML('beforeend','<h3>'+group+'</h3>')
  if(list===maps){
   $('library').append(shortcuts,browse)
   continue
  }
- for(const [key,name] of Object.entries(list)){
-  const b=document.createElement('button')
-  b.dataset.type=key
-  b.innerHTML='<img alt="" src="'+thumbs[key]+'">'+name
-  b.onclick=()=>selectType(key)
-  $('library').append(b)
- }
+ const groupTiles=document.createElement('div')
+ groupTiles.className='tileGroup'
+ for(const key of Object.keys(list))groupTiles.append(tileButton(key,selectType))
+ $('library').append(groupTiles)
 }
-const thumbnails=new Map(presets.map(item=>[item.key,item.thumbnail]))
 function refreshShortcuts(){
  const usage=key=>saved['usage-'+key]
- const top=[...thumbnails.keys()].sort((a,b)=>
+ const top=Object.keys(maps).sort((a,b)=>
   (usage(b)?.count||0)-(usage(a)?.count||0)||(usage(b)?.last||0)-(usage(a)?.last||0)
  ).slice(0,3)
  shortcuts.replaceChildren(...top.map(key=>{
-  const b=document.createElement('button'),img=new Image(),label=document.createElement('span')
-  b.dataset.type=key
-  b.title=label.textContent=names[key]
+  const b=tileButton(key,chooseTexture)
   b.setAttribute('aria-current',String(p?.type===key))
-  img.src=thumbnails.get(key);img.alt=''
-  b.append(img,label)
-  b.onclick=()=>chooseTexture(key)
   return b
  }))
 }
@@ -69,10 +72,9 @@ function chooseTexture(key){
 }
 const textures=textureBrowser({
  presets,select:chooseTexture,
- register({key,title,thumbnail},loader){
+ register({key,title},loader){
   registerMap(key,title,loader)
   floors[key]=names[key]=title
-  thumbnails.set(key,thumbnail)
  },
  remove({key}){
   forgetMap(key)
@@ -80,7 +82,6 @@ const textures=textureBrowser({
   delete saved['palette-'+key]
   delete saved['filament-'+key]
   delete floors[key];delete names[key]
-  thumbnails.delete(key)
   delete saved['usage-'+key]
   refreshShortcuts()
   if(p.type===key||p.back===key)selectType(p.type===key?'cobble':p.type)
@@ -336,7 +337,7 @@ function settings(){
    const key=el.dataset.key
    if(el.tagName==='SELECT')p[key]=el.value
    else p[key]+=Number(el.dataset.step)
-   if(key==='back'&&thumbnails.has(p.back))recordUse(p.back)
+   if(key==='back'&&Object.hasOwn(maps,p.back))recordUse(p.back)
    settings();update()
    document.querySelector('[aria-label="'+el.title+'"]')?.focus({preventScroll:true})
   }

@@ -14,6 +14,8 @@ The four [CC0 ambientCG](https://docs.ambientcg.com/license/) displacement maps 
 
 ## Texture library
 
+The tile library uses matching square cards. Downloads and imports show a generated 1×1 sample at default scale and seed, including textures saved before this update. Catalog entries still use ambientCG images until downloaded.
+
 The sidebar shows three shortcuts ranked by how often you select a texture for either face in this browser. Recent choices win ties. Built-in textures fill unused spots until you make selections. Reloading a tile and adjusting settings do not count as selections.
 
 Open **Search ambientCG** to search the full library by name, ID or tags. Click a title to visit the source. **Download & use** fetches the selected ambientCG surface preview and stores a 1024 × 1024 grayscale height map in this browser's IndexedDB. Entries marked **Estimated from color** use brightness as an approximation when no displacement map is listed. Atlas and decal maps can contain several motifs or blank regions.
