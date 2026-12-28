@@ -1,5 +1,9 @@
 import * as T from 'three'
-import {slicer} from './slice.js'
+
+function slicer(){
+ const url=URL.createObjectURL(new Blob([SLICE_WORKER],{type:'text/javascript'}))
+ try{return new Worker(url)}finally{URL.revokeObjectURL(url)}
+}
 
 export const orientations={
  '1':'Front edge (−Y) down','2':'Right edge (+X) down',

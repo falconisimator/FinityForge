@@ -1,0 +1,64 @@
+# Maintaining FinityForge
+
+## Run and verify
+
+Use Node 24, npm and a modern Chrome installation. Python 3 is useful for the local server and the optional catalog refresh. Start with `npm ci`. No application server or credentials are required.
+
+| Command | What it checks or produces |
+| --- | --- |
+| `npm test` | Runs all test/*.mjs files with Node's test runner |
+| `npm run build` | Bundles the worker, embeds it in site.js and updates the JS and CSS version strings in index.html |
+| `npm run check` | Runs tests and compares a fresh in-memory build to site.js and index.html without writing them |
+| `npm run offline` | Rebuilds the web files and writes the ignored standalone HTML |
+| `npm run smoke` | Builds and tests that HTML in a temporary Chrome context |
+| `python -m http.server 8000 --bind 127.0.0.1` | Serves the repository root in a separate terminal |
+| `node smoke.mjs http://127.0.0.1:8000/` | Tests the served bundle and relative asset paths |
+
+The smoke test uses playwright-core and an installed Chrome. Set CHROME_CHANNEL to another installed Playwright Chromium channel if necessary. It blocks third-party HTTPS requests and imports an image generated from a built-in thumbnail. Test external downloads separately. For stale bundle failures run the build again and inspect both generated changes. For missing binary resources check the HTTP root and the relative URLs. For a blank viewer check WebGL 2 and the browser console.
+
+## Where changes belong
+
+| Module | Responsibility |
+| --- | --- |
+| index.html, style.css | Controls, accessibility, responsive layout and print actions |
+| app.js | Library and editor events, current design, scene, camera, mode changes and STL download |
+| settings.js | Persistent preferences, numeric bounds, defaults and restoration |
+| appearance.js, paint.js | Color controls and async suggestions, then palette and brush calculations on vertex colors |
+| profile.js | Shared floor, baseplate and structure seat dimensions |
+| surfaces.js | Procedural relief, local and built-in map registration, sampling, normalization and continuous tops |
+| geometry.js | Indexed floors and baseplates, face cuts, shoulder rings and paint metadata |
+| structures.js | Decode and cache bundled structures, adapt feet and scale rise |
+| textures.js, texture-store.js | Catalog, import and download UI, then transactional metadata and pixel storage |
+| archive.js, sample.js, thumbs.js | ZIP member selection, local 3D sample rendering and baked icons |
+| processing.js | Print settings, validation, analysis scheduling, heatmap selection, bridge summary and clipping controls |
+| preview.js | Bed rotations, disposable GPU buffers, heatmap shader and worker lifetime |
+| worker.js, slice.js | Worker messages and triangle cuts at layer midpoints |
+| layers.js, bridges.js | Closed contours, bead mesh, previous-layer support and anchored span classification |
+| build.mjs, catalog.py | Browser and offline packaging, and optional catalog generation |
+
+## Data flow and invariants
+
+**Design.** The library registers saved maps before restoring the active entry. Selection restores validated parameters, then update prepares maps or awaits the structure. A version counter prevents a slow result replacing a newer choice. Dispose obsolete geometry and materials. The source mesh is centered for viewing. Flip changes the view of the design. Export uses a fresh transform for the chosen bed orientation.
+
+**Geometry.** Coordinates are millimetres with Z up. The profile uses a 25.4 mm pitch and a 25.1 mm exterior. The taper is 35° from vertical, expressed as a 55° slope from horizontal. Preserve the 0.50 mm shoulder and 0.20 mm lateral clearance. Relief is a positive recess from a 7 mm envelope with a 3 mm maximum per face. Single tops share a continuous field and have a 0.4 mm external chamfer. Reversible cells intersect the relief with each seat plane. Duplicate positions along paint boundaries are deliberate. Check closed edges by position after STL conversion.
+
+**Paint.** Geometry records primary face grids and bevel vertices in userData.paint. The brush mask distinguishes unpainted walls, base-only bevels and raised detail. Color changes must leave positions and indices unchanged. Suggestions are cached separately from chosen paint. Abort stale color requests when changing textures.
+
+**Print.** preview.js expands indices into a private Float32 triangle buffer, rotates it and transfers a bed-aligned copy to the worker. The worker emits progress, per-triangle angles and shifts, and the printed layer data. Each printed vertex has five floats in XYZ, angle and shift order. Separate arrays hold indices, cumulative index ends and signed bridge scores. Positive scores measure spans, negative scores measure reach, and an unanchored loop uses a large negative sentinel. The runs array contains per-layer maxima and unanchored counts. Changing limits recolors existing data. Stop old workers on replacement or exit. The layer slider changes only the preview draw range or shader cut.
+
+**Storage.** localStorage key `finityforge.settings.v1` contains active, single, shared floor parameters, parameters by structure or plate, bed preferences per group, print inputs, metric, model and bridge limits. The paint switch and default filament are global. Prefixes `paint-`, `palette-`, `filament-` and `usage-` are keyed by entry. Keep identifiers stable and migrate old settings before writing new formats. IndexedDB `finityforge-textures` version 1 has library and pixels stores keyed by cg-ID or local-UUID. Save and delete both in one transaction. Decoded pixels and preview images do not belong in localStorage. The 3D thumbnail uses a representative 1×1 at seed 1 and default scale. Previously stored height-map thumbnails are only a fallback if rendering fails.
+
+## Common changes
+
+1. **Add a control.** Define its range once in settings.js and use the key in app.js. Test default, extreme, off-step and missing values. Add print-only inputs in index.html and wire them in processing.js. Update the filename if distinct physical outputs would otherwise be confused.
+2. **Add a floor.** Pick a stable key. Add a procedural function or a bundled map with crop and depth in surfaces.js. Bundled textures are gzip-compressed 1024² unsigned grayscale bytes, row-major. Add a square transparent icon to thumbs.js. Check primary and reverse, single and double, seed, scale, multi-cell seams, paint and STL.
+3. **Add a structure.** models/*.bin is gzip around a little-endian uint32 vertex count, float32 XYZ triples, then uint16 triangle indices. Keep foot corners at source Z 0 and 2, one pitch apart for multiple feet. Register the style or category, default rise and fixed connection regions, add an icon and check minimum and maximum rise against the baseplate. Preserve original authoring files separately.
+4. **Refresh search.** Run `python catalog.py` with network access. Inspect the resulting catalog.bin before committing. Its gzip JSON rows are ID, title, source kind and space-separated tags. Test one displacement, a color estimate and a failed download followed by ZIP import. The script refreshes metadata only.
+5. **Change analysis.** Add a small synthetic example in test/slice.mjs or test/layers.mjs first. Include inward steps, gaps or short anchors as applicable. Keep shader thresholds, labels and README examples synchronized. Test a real texture on an edge as well as a flat face.
+
+## Release checklist
+
+- Run `npm run build` and `npm run check` before the smoke command, which itself rebuilds. Run the served test too. Inspect desktop and narrow layouts, including the sticky download controls.
+- Check `git diff --check` and the changed file list. Include generated site.js and the updated versioned references in index.html. Keep CNAME and third-party notices intact.
+- GitHub Pages serves main directly. When publishing is authorized, verify the deployed HTML points to the expected bundle and retest the published page. A rollback should revert source, assets and generated output together and pass the same checks.
+- Record physical fit separately. Browser and mesh checks cannot certify tolerances, material behavior or unsupported spans on a particular printer.

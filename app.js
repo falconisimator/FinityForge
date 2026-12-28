@@ -1,12 +1,16 @@
+import {processingPanel} from './processing.js'
+import {saved,remember,limits,tileSettings} from './settings.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
 import {Printer,Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink} from 'lucide'
-import {maps,prepareMaps,registerMap,forgetMap,floors as original,pillars,build,feature} from './geometry.js'
+import {maps,prepareMaps,registerMap,forgetMap,floors as original} from './surfaces.js'
+import {pillars,feature} from './structures.js'
+import {build} from './geometry.js'
 import {textureBrowser} from './textures.js'
 import thumbs from './thumbs.js'
 import {preview,orient,orientations} from './preview.js'
-import {paintFloor} from './paint.js'
+import {appearancePanel} from './appearance.js'
 
 const $=id=>document.getElementById(id)
 function icon(name){
@@ -93,7 +97,7 @@ const main=document.querySelector('main')
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,1200)
 camera.up.set(0,0,1)
 let renderer,controls,mesh,span=80,version=0,flipped=false
-let print=null,side='1',oldView,timer
+let print=null,side='1',oldView
 const shadow=document.createElement('canvas')
 shadow.width=shadow.height=512
 const ctx=shadow.getContext('2d')
@@ -173,110 +177,10 @@ $('grid').onclick=()=>{$('grid').setAttribute('aria-pressed',String(grid.visible
 $('flip').onclick=()=>{$('flip').setAttribute('aria-pressed',String(flipped=!flipped));if(mesh)present()}
 for(const [id,k] of [['in',1.22],['out',1/1.22]])$(id).onclick=()=>{camera.zoom=T.MathUtils.clamp(camera.zoom*k,.42,40);resize()}
 
-// Keep only small design parameters, never meshes or preview buffers.
-const storageKey='finityforge.settings.v1'
-let saved={}
-try{
- const data=JSON.parse(localStorage.getItem(storageKey))
- if(data&&typeof data==='object'&&!Array.isArray(data))saved=data
-}catch{}
-function remember(key,value){
- saved[key]=value
- try{localStorage.setItem(storageKey,JSON.stringify(saved))}catch{}
-}
 const group=type=>Object.hasOwn(floors,type)?'floor':type
-const paint={enabled:saved.paint?.enabled===true}
-const validColor=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)
-if(validColor(saved.filament))$('defaultFilament').value=saved.filament
-function syncFilament(){
- const override=saved['filament-'+p.type]
- $('tileFilament').value=validColor(override)?override:$('defaultFilament').value
- $('inheritFilament').hidden=!validColor(override)
-}
-function setFilament(key,color){
- remember(key,color)
- syncFilament()
- updatePaint()
-}
-$('defaultFilament').oninput=()=>setFilament('filament',$('defaultFilament').value)
-$('tileFilament').oninput=()=>setFilament('filament-'+p.type,$('tileFilament').value)
-$('inheritFilament').onclick=()=>setFilament('filament-'+p.type,undefined)
-const lastFloor=saved.floor?.type
-if(typeof lastFloor==='string'&&validColor(saved.paint?.base)){
- remember('paint-'+lastFloor,saved.paint)
- remember('paint',{enabled:paint.enabled})
-}
-let paletteRequest
-async function suggestColors(){
- paletteRequest?.abort()
- const key=p.type
- const visible=paint.enabled&&key in maps&&textures.hasSource(key)
- $('palette').hidden=!visible
- $('applyPalette').hidden=true
- if(!visible)return
- paletteRequest=new AbortController()
- const {signal}=paletteRequest
- $('paletteStatus').textContent='Sampling texture colors…'
- try{
-  const cacheKey='palette-'+key
-  const pair=saved[cacheKey]||await textures.suggest(key,signal)
-  if(signal.aborted)return
-  if(!validColor(pair?.base)||!validColor(pair?.dry))throw Error()
-  if(!saved[cacheKey])remember(cacheKey,pair)
-  $('paletteStatus').textContent=''
-  $('baseSwatch').style.backgroundColor=pair.base
-  $('drySwatch').style.backgroundColor=pair.dry
-  $('applyPalette').hidden=false
-  $('applyPalette').onclick=()=>{
-   $('base').value=pair.base
-   $('dry').value=pair.dry
-   savePaint()
-  }
- }catch{
-  if(!signal.aborted)$('paletteStatus').textContent='Texture colors unavailable. Choose colors below.'
- }
-}
-function restorePaint(){
- const preset=saved['paint-'+p.type]
- for(const id of ['base','dry'])$(id).value=validColor(preset?.[id])?preset[id]:$(id).defaultValue
- const coverage=preset?.coverage
- $('amount').value=Number.isInteger(coverage)&&coverage>=0&&coverage<=100?coverage:$('amount').defaultValue
- updatePaint(false)
- suggestColors()
-}
-function updatePaint(redraw=true){
- paint.base=$('base').value
- paint.dry=$('dry').value
- paint.coverage=$('amount').valueAsNumber
- $('coverage').textContent=paint.coverage+'%'
- $('paintToggle').setAttribute('aria-checked',String(paint.enabled))
- $('paintControls').hidden=!paint.enabled
- if(redraw&&mesh){paintFloor(mesh,paint,$('tileFilament').value);render()}
-}
-function savePaint(){
- updatePaint()
- remember('paint-'+p.type,{base:paint.base,dry:paint.dry,coverage:paint.coverage})
-}
-$('paintToggle').onclick=()=>{
- paint.enabled=!paint.enabled
- remember('paint',{enabled:paint.enabled})
- updatePaint()
- suggestColors()
-}
-for(const id of ['base','dry','amount'])$(id).oninput=savePaint
-function tileSettings(type,reset){
- const t=reset?{}:saved[group(type)]||{},plate=type==='plate',rock=type==='stalagmite'
- const number=(key,min,max,step,fallback)=>{
-  const v=t[key]
-  return Number.isFinite(v)&&v>=min&&v<=max&&Number.isInteger((v-min)/step)?v:fallback
- }
- return {type,width:number('width',1,plate?10:4,1,plate?4:2),depth:number('depth',1,plate?10:4,1,plate?4:2),
-  back:typeof t.back==='string'&&Object.hasOwn(floors,t.back)?t.back:'flat',
-  seed:number('seed',1,99,1,1),scale:number('scale',.5,3,.25,1),straight:number('straight',2,8,.5,4),
-  verticalScale:number('verticalScale',.25,2,.25,1),
-  style:typeof t.style==='string'&&Object.hasOwn(pillars,t.style)?t.style:'pillar',
-  rise:rock?number('rise',24,52,2,36):number('rise',1,2.5,.25,1.75)}
-}
+const appearance=appearancePanel(textures,()=>{
+ if(mesh){appearance.apply(mesh);render()}
+})
 let p
 function setSingle(single){
  $('sides').setAttribute('aria-checked',String(!single))
@@ -290,7 +194,7 @@ for(const button of document.querySelectorAll('[data-side]')){
 }
 function selectType(type,reset=false){
  if(print)leavePrint()
- p=tileSettings(type,reset)
+ p=tileSettings(type,{floors,pillars},reset?{}:saved[group(type)])
  if(reset&&type in floors){
   $('sides').setAttribute('aria-checked','true')
   remember('single',false)
@@ -300,8 +204,7 @@ function selectType(type,reset=false){
  flipped=false;$('flip').setAttribute('aria-pressed','false')
  $('flip').hidden=!(type in floors)||Boolean(p.single)
  $('name').textContent=names[type]
- syncFilament()
- restorePaint()
+ appearance.restore(type)
  settings();update(true)
 }
 $('reset').onclick=()=>selectType(p.type,true)
@@ -313,33 +216,42 @@ function settings(){
  remember(group(p.type),p)
  const section=(name,body)=>'<section><h3>'+name+'</h3>'+body+'</section>'
  const btn=(title,key,k,symbol,disabled)=>'<button aria-label="'+title+'" title="'+title+'" data-key="'+key+'" data-step="'+k+'" '+(disabled?'disabled':'')+'>'+icon(symbol)+'</button>'
- function step(label,key,min,max,k=1){
+ const ranges=limits(p.type)
+ function step(label,key){
+  const {min,max,step:k}=ranges[key]
   return '<div class="row">'+label+'<div class="step">'+btn('Decrease '+label,key,-k,'Minus',p[key]<=min)+p[key]+btn('Increase '+label,key,k,'Plus',p[key]>=max)+'</div></div>'
  }
+ const options={}
  function pick(label,key,list){
-  return '<label>'+label+'<select data-key="'+key+'">'+Object.entries(list).map(([id,name])=>'<option value="'+id+'" '+(id===p[key]?'selected':'')+'>'+name+'</option>').join('')+'</select>'+icon('ChevronDown')+'</label>'
+  options[key]=list
+  return '<label>'+label+'<select data-key="'+key+'"></select>'+icon('ChevronDown')+'</label>'
  }
  const floor=p.type in floors,plate=p.type==='plate'
  let html=''
- if(floor||plate)html+=section('Grid size',step('Width','width',1,plate?10:4)+step('Depth','depth',1,plate?10:4))
+ if(floor||plate)html+=section('Grid size',step('Width','width')+step('Depth','depth'))
  if(floor){
   let body=p.single?'':pick('Reverse face','back',floors)
-  if(usesMaps())body+=step('XY scale (×)','scale',.5,3,.25)
-  if(hasRelief())body+=step('Vertical scale (×)','verticalScale',.25,2,.25)
-  if([p.type,p.single?'flat':p.back].some(t=>!['flat','squares'].includes(t)))body+=step('Seed','seed',1,99)
+  if(usesMaps())body+=step('XY scale (×)','scale')
+  if(hasRelief())body+=step('Vertical scale (×)','verticalScale')
+  if([p.type,p.single?'flat':p.back].some(t=>!['flat','squares'].includes(t)))body+=step('Seed','seed')
   if(hasRelief())body+='<p class="map-help">'+(usesMaps()?'XY scale changes feature size. Seed moves the crop. ':'')+'Vertical scale changes relief depth'+(p.single?'':' on both faces')+' up to 3 mm. Tile height stays at 7 mm.</p>'
   if(body)html+=section('Surface',body)
- }else if(plate)html+=section('Profile',step('Straight wall (mm)','straight',2,8,.5))
- else html+=section('Structure',(p.type==='pillar'?pick('Pillar style','style',pillars):'')+(p.type==='stalagmite'?step('Height (mm)','rise',24,52,2):step('Rise (units)','rise',1,2.5,.25)))
+ }else if(plate)html+=section('Profile',step('Straight wall (mm)','straight'))
+ else html+=section('Structure',(p.type==='pillar'?pick('Pillar style','style',pillars):'')+(p.type==='stalagmite'?step('Height (mm)','rise'):step('Rise (units)','rise')))
  $('settings').innerHTML=html
  for(const el of document.querySelectorAll('[data-key]')){
+  if(el.tagName==='SELECT'){
+   const key=el.dataset.key
+   for(const [id,title] of Object.entries(options[key]))el.add(new Option(title,id,false,id===p[key]))
+  }
   function change(){
    const key=el.dataset.key
    if(el.tagName==='SELECT')p[key]=el.value
    else p[key]+=Number(el.dataset.step)
    if(key==='back'&&Object.hasOwn(maps,p.back))recordUse(p.back)
    settings();update()
-   document.querySelector('[aria-label="'+el.title+'"]')?.focus({preventScroll:true})
+   const selector=el.title?'[aria-label="'+el.title+'"]':'select[data-key="'+key+'"]'
+   document.querySelector(selector)?.focus({preventScroll:true})
   }
   if(el.tagName==='SELECT')el.onchange=change
   else el.onclick=change
@@ -354,7 +266,7 @@ async function update(reset){
  try{
   if(floor&&usesMaps()){
    $('notice').textContent='Loading texture…'
-   await prepareMaps(p.single?{type:p.type}:p)
+   await prepareMaps(p)
    if(v!==version)return
    $('notice').textContent=''
   }
@@ -366,7 +278,7 @@ async function update(reset){
   if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}
   mesh=new T.Mesh(g,new T.MeshStandardMaterial({roughness:.95,vertexColors:floor||plate,flatShading:true}))
   scene.add(mesh)
-  paintFloor(mesh,paint,$('tileFilament').value)
+  appearance.apply(mesh)
   span=Math.max(b.x+b.y*.74,b.y+b.x*.74,b.z*1.72+(b.x+b.y)*.45)
   ctx.clearRect(0,0,512,512)
   ctx.fillStyle='#252321'
@@ -392,8 +304,9 @@ for(const [id,title] of Object.entries(orientations)){
  btn.onclick=()=>place(id)
  $('orientations').append(btn)
 }
+const panel=processingPanel({current:()=>print,render,hasRenderer:Boolean(renderer)})
 function clearPreview(){
- clearTimeout(timer)
+ panel.cancel()
  if(print){scene.remove(print.object);print.dispose();print=null}
 }
 const support=$('kofi').cloneNode(true)
@@ -412,7 +325,6 @@ function enterPrint(){
  mesh.visible=false
  const bed=saved['bed-'+group(p.type)]
  place(typeof bed==='string'&&Object.hasOwn(orientations,bed)?bed:p.type in floors?'1':p.type==='stairs'?'4':'F2')
- $(metric).click()
 }
 function leavePrint(){
  clearPreview()
@@ -439,7 +351,6 @@ function place(id){
  const face=id==='F1'?names[p.type]:p.single?'Smooth':names[p.back]
  $('orientationHint').textContent=p.type in floors&&id.length>1?face+' against the bed':orientations[id]
  print=preview(mesh,id)
- applyMetric()
  scene.add(print.object)
  const {x,y,z}=print.size
  $('size').textContent='Print preview · '+(id.length===1?'Side '+id:id)
@@ -447,112 +358,7 @@ function place(id){
  contact.scale.set(x*1.44,y*1.44,1)
  span=Math.max(x+y*.74,y+x*.74,z*1.72+(x+y)*.45)
  if(id.length===1)span=Math.max(1.48*x+.54*y,1.52*z+.52*y+.22*x)
- home();present();analyze(true)
-}
-let stats
-function showLayers(on){
- $('modelMode').setAttribute('aria-pressed',String(!on))
- $('layersMode').setAttribute('aria-pressed',String(on))
- print.setLayers(on)
- $('weak').textContent=(on?stats.layerWeak:stats.weak).toFixed(1)+'%'
- $('radius').textContent=on?'Outer loop only · Corner radius ≈ '+Number((stats.width/2).toFixed(4))+' mm.':'Original STL geometry.'
- $('notice').textContent=!renderer?'WebGL is required for the heatmap.':on&&stats.empty?
-  'No outer loop in '+stats.empty+' preview layer'+(stats.empty===1?'':'s')+' at this width.':''
- render()
-}
-$('modelMode').onclick=()=>{remember('model',true);showLayers(false)}
-$('layersMode').onclick=()=>{remember('model',false);showLayers(true)}
-function analyze(newOrientation=false){
- const fraction=newOrientation===true?1:Number($('cut').value)/Number($('cut').max)
- clearTimeout(timer)
- print.stop()
- const nozzle=$('nozzle').valueAsNumber,layer=$('layer').valueAsNumber
- const line=$('lineWidth'),width=line.value?line.valueAsNumber:nozzle
- line.placeholder=nozzle?'Auto '+nozzle:'Auto'
- const error=!$('nozzle').validity.valid||!nozzle?'Enter a nozzle size from 0.1 to 2 mm.':
-  !line.validity.valid?'Enter an extrusion width from 0.05 to 4 mm or leave blank for Auto.':
-  !$('layer').validity.valid||!layer||layer>nozzle?'Enter a layer height from 0.04 to '+Math.min(nozzle,1)+' mm.':''
- $('problem').textContent=error
- $('analysis').hidden=true
- $('worst').hidden=true
- $('notice').textContent=error?'Check print settings':'Analyzing layers…'
- print.object.visible=false
- render()
- if(error)return
- remember('print',{nozzle,layer,lineWidth:line.value?width:null})
- const fail=()=>{$('notice').textContent='Preview unavailable. Try changing the print settings.'}
- timer=setTimeout(()=>{
-  try{
-   print.analyze(nozzle,layer,width,({layers,weak,printed})=>{
-    stats={weak,width,layerWeak:printed.weak,empty:printed.empty,runs:printed.runs}
-    $('analysis').hidden=false
-    $('cut').max=layers
-    $('cut').value=Math.max(1,Math.round(layers*fraction))
-    showLayers($('layersMode').getAttribute('aria-pressed')==='true')
-    bridgeSummary()
-    print.object.visible=true
-    $('cut').oninput()
-   },fail,percent=>{$('notice').textContent='Building layers… '+percent+'%'})
-  }catch(e){console.error(e);fail()}
- },100)
-}
-$('nozzle').oninput=$('layer').oninput=$('lineWidth').oninput=analyze
-let metric=['angle','shift','bridge'].includes(saved.metric)?saved.metric:'angle'
-function limit(id){return $(id).validity.valid?$(id).valueAsNumber:Number($(id).defaultValue)}
-function applyMetric(){
- print.setShift(metric==='shift')
- print.setBridge(metric==='bridge',limit('spanLimit'),limit('leverLimit'))
-}
-function bridgeSummary(){
- if(metric!=='bridge'||$('analysis').hidden)return
- const spanLimit=limit('spanLimit'),leverLimit=limit('leverLimit')
- let longest=0,reach=0,loose=0,peak=0,at=0
- stats.runs.forEach(({span,lever,loose:count},i)=>{
-  longest=Math.max(longest,span)
-  reach=Math.max(reach,lever)
-  loose+=count
-  const score=count?Infinity:Math.max(span/spanLimit,lever/leverLimit)
-  if(score>peak){peak=score;at=i+1}
- })
- $('longest').textContent=longest.toFixed(2)+' mm'
- $('reach').textContent=reach.toFixed(2)+' mm'
- $('loose').textContent=loose
- $('worst').hidden=!at
- $('worst').textContent='Inspect layer '+at
- $('worst').onclick=()=>{$('cut').value=at;$('cut').oninput()}
-}
-for(const btn of $('metrics').children)btn.onclick=()=>{
- metric=btn.id
- remember('metric',metric)
- for(const b of $('metrics').children){
-  b.setAttribute('aria-pressed',String(b===btn))
-  $(b.id+'Key').hidden=b!==btn
- }
- const bridge=metric==='bridge'
- $('overlapInfo').hidden=bridge
- $('bridgeInfo').hidden=!bridge
- $('viewMode').hidden=bridge
- applyMetric()
- if(bridge){
-  if($('analysis').hidden){
-   $('layersMode').setAttribute('aria-pressed','true')
-   $('modelMode').setAttribute('aria-pressed','false')
-  }else showLayers(true)
-  bridgeSummary()
- }
- render()
-}
-for(const field of [$('spanLimit'),$('leverLimit')]){
- field.oninput=()=>{
-  if(field.validity.valid)remember(field.id,field.valueAsNumber)
-  applyMetric();bridgeSummary();render()
- }
- field.onchange=()=>{if(!field.validity.valid){field.value=field.defaultValue;field.oninput()}}
-}
-$('cut').oninput=()=>{
- const l=Number($('cut').value),max=Number($('cut').max)
- $('layerCount').textContent=l+' / '+max
- print.clip(l,l===max);render()
+ home();present();panel.start()
 }
 $('edit').onclick=leavePrint
 $('save').onclick=()=>{
@@ -570,20 +376,8 @@ $('save').onclick=()=>{
  link.download='FinityForge-'+tag+zTag+'-bed'+side+'.stl'
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
-for(const id of ['nozzle','layer','lineWidth','spanLimit','leverLimit']){
- const field=$(id),value=id.endsWith('Limit')?saved[id]:saved.print?.[id]
- if(Number.isFinite(value)&&value>=Number(field.min)&&value<=Number(field.max))field.value=value
-}
-if($('layer').valueAsNumber>$('nozzle').valueAsNumber){
- for(const id of ['layer','nozzle'])$(id).value=$(id).defaultValue
-}
-if(saved.model===true&&metric!=='bridge'){
- $('modelMode').setAttribute('aria-pressed','true')
- $('layersMode').setAttribute('aria-pressed','false')
-}
 $('sides').setAttribute('aria-checked',String(saved.single!==true))
 textures.restore().finally(()=>{
  refreshShortcuts()
  if(!p)selectType(typeof saved.active==='string'&&Object.hasOwn(names,saved.active)?saved.active:'cobble')
 })
-

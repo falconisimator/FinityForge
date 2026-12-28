@@ -30,6 +30,7 @@ export async function mapFromZip(file,colorOnly=false){
  const local=await view(at,30)
  if(local.getUint32(0,true)!==0x04034b50)throw Error('Invalid entry')
  const begin=at+30+local.getUint16(26,true)+local.getUint16(28,true)
+ if(begin+size>start||(!method&&size!==raw))throw Error('Incomplete image')
  const packed=file.slice(begin,begin+size)
  if(!method)return {image:packed,color}
  const reader=packed.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()

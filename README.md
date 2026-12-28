@@ -44,7 +44,7 @@ For ambientCG textures, **Use suggested colors** applies a pair derived from dar
 
 ## Prepare Print
 
-Choose **Prepare Print** to put a floor on side 1. Sides 1–4 put the front, right, back or left edge down. F1 places the primary texture on the bed and F2 places the reverse on the bed. The processing panel defaults to a 0.4 mm nozzle and 0.2 mm layers. Use **Edit tile** to return without losing the design.
+Choose **Prepare Print** to restore the saved orientation for that group. Floors initially use side 1. Sides 1–4 put the front, right, back or left edge down. F1 places the primary texture on the bed and F2 places the reverse on the bed. The processing panel defaults to a 0.4 mm nozzle and 0.2 mm layers. Use **Edit tile** to return without losing the design.
 
 **Layers** shows one outer loop per island. Each horizontal section is sampled at mid-height and inset by half the extrusion width. The preview sweeps a single round bead along the exterior path, leaving the center open. It omits inner walls, separate hole perimeters, infill and solid skins. The last layer can be shorter to match the design height.
 
@@ -54,7 +54,7 @@ In Layers, the preview treats the area inside each previous outer perimeter as s
 
 Switch to **Layer shift** to see how much of the extrusion width extends beyond the previous layer. Leave **Extrusion width** blank to use nozzle diameter, or enter your slicer's line width in millimetres. Each sampled outward offset is divided by that width and capped at 100% before averaging per triangle. Unsampled facets use the slope and layer height. The gradient is green at 30% shift, yellow at 60% and fully red from 90% through 100%.
 
-Low overlap estimates the share of perimeter length where outward movement exceeds half the extrusion width. The estimate omits bridges, supports, variable-width paths, material flow, infill and machine motion. Use a slicer for final verification and G-code. The layer slider only clips the preview. **Download STL** always exports the complete original mesh in the selected orientation.
+Low overlap estimates the share of perimeter length where outward movement exceeds half the extrusion width. Low overlap counts unsupported length even where a short bridge may print well. It omits generated supports, variable-width paths, material flow, infill and machine motion. Use a slicer for final verification and G-code. The layer slider only clips the preview. **Download STL** always exports the complete original mesh in the selected orientation.
 
 ### Bridge view
 
@@ -76,8 +76,18 @@ Select **Bridge** for a length-based estimate on the outer loop. An anchor requi
 
 ## Development
 
-Serve this directory with a static HTTP server, for example `python -m http.server 8000`. Use a modern browser with WebGL 2 and gzip DecompressionStream support. All assets are served locally.
+Use Node.js 24 and npm. Run these commands from the repository root.
 
-Run `npm install` and `npm run build` after changing JavaScript. Commit the rebuilt site.js with the sources. GitHub Pages serves the root of main. The compressed model files contain a little-endian uint32 vertex count, float32 XYZ positions and uint16 triangle indices, gzip compressed.
+```sh
+npm ci
+npm run check
+python -m http.server 8000 --bind 127.0.0.1
+```
 
-Run `npm test` to check the heatmaps and layer geometry. The viewer uses Three.js, Lucide icons, Inter, Clipper and Earcut. Their licenses are included in this repository.
+Open [the local generator](http://127.0.0.1:8000/). The checked-in bundle runs without a build. After editing JavaScript or CSS, run `npm run build` and then `npm run check`. Run `npm run smoke` with Chrome installed to exercise the editor, worker, export and texture library. GitHub Pages serves the root of main.
+
+`npm run offline` builds **FinityForge-offline.html**. It includes the font, geometry, built-in maps and search index. Catalog photos, new remote maps and online color suggestions still use the network. A modern browser needs WebGL 2 for the viewer, DecompressionStream for compressed assets and IndexedDB for saved textures. Local file storage behavior depends on the browser.
+
+See [the maintainer guide](CONTRIBUTING.md) for module responsibilities, file formats, tests and releases. [AGENTS.md](AGENTS.md) gives coding assistants a short starting checklist. [The audit report](AUDIT.md) records the review scope, evidence and remaining risks.
+
+Three.js, Lucide, Inter, Clipper and Earcut licenses are included in this repository.

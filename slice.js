@@ -1,4 +1,4 @@
-// Self-contained so the static site and the offline HTML can run it in a worker.
+// Pure triangle sampling. The worker supplies the optional layer callback.
 // Input: bed-aligned, non-indexed triangle positions in millimetres.
 export function slice({xyz,nozzle,width=nozzle,layer,height},onLayer){
  const count=xyz.length/9, layers=Math.ceil((height-1e-5)/layer)
@@ -97,9 +97,4 @@ export function slice({xyz,nozzle,width=nozzle,layer,height},onLayer){
   shifts[i]=100*Math.min(1,fraction)
  }
  return {angles,shifts,layers,weak:length?100*weak/length:0}
-}
-
-export function slicer(){
- const url=URL.createObjectURL(new Blob([SLICE_WORKER],{type:'text/javascript'}))
- try{return new Worker(url)}finally{URL.revokeObjectURL(url)}
 }

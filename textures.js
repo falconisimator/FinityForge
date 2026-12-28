@@ -1,3 +1,4 @@
+import {read,write} from './texture-store.js'
 import {mapFromZip} from './archive.js'
 import {paletteFromPixels} from './paint.js'
 import {renderSample} from './sample.js'
@@ -5,41 +6,6 @@ const $=id=>document.getElementById(id)
 const media='https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/'
 const source='https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/'
 const pageSize=12
-let connection
-function database(){
- if(!connection)connection=new Promise((resolve,reject)=>{
-  const request=indexedDB.open('finityforge-textures',1)
-  request.onupgradeneeded=()=>{
-   request.result.createObjectStore('library')
-   request.result.createObjectStore('pixels')
-  }
-  request.onsuccess=()=>resolve(request.result)
-  request.onerror=()=>reject(request.error)
- })
- return connection
-}
-async function read(store,key){
- const db=await database()
- return new Promise((resolve,reject)=>{
-  const table=db.transaction(store).objectStore(store)
-  const request=key?table.get(key):table.getAll()
-  request.onsuccess=()=>resolve(request.result)
-  request.onerror=()=>reject(request.error)
- })
-}
-async function write(item,bytes){
- const db=await database()
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction(['library','pixels'],'readwrite')
-  tx.oncomplete=resolve
-  tx.onabort=()=>reject(tx.error)
-  for(const [table,value] of [['library',item],['pixels',bytes]]){
-   const store=tx.objectStore(table)
-   if(bytes)store.put(value,item.key)
-   else store.delete(item.key)
-  }
- })
-}
 function canvas(size){
  const c=document.createElement('canvas')
  c.width=c.height=size
@@ -120,7 +86,7 @@ export function textureBrowser({presets,register,remove,select}){
  async function restore(){
   try{
    for(const item of await read('library')){
-    if(/^(cg|local)-[a-zA-Z0-9-]+$/.test(item.key)&&/^[a-zA-Z0-9 _-]+$/.test(item.title))add(item)
+    if(item&&/^(cg|local)-[a-zA-Z0-9-]+$/.test(item.key)&&typeof item.title==='string'&&item.title.trim())add(item)
    }
   }catch{status.textContent='Enable browser storage to save textures.'}
   updateCount()
