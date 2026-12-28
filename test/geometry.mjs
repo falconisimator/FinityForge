@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {build} from '../geometry.js'
 import {feature,pillars} from '../structures.js'
 import {readFile} from 'node:fs/promises'
-import {paintFloor,paletteFromPixels} from '../paint.js'
+import {paintMesh,paletteFromPixels} from '../paint.js'
 import {Mesh} from 'three'
 import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
 
@@ -31,7 +31,7 @@ test('paint coats the primary bevel, leaves walls and reverse neutral and toggle
   const mesh=new Mesh(g.center())
   const {color,position}=g.attributes,original=color.array.slice()
   const paint={enabled:true,base:'#ff0000',dry:'#0000ff',coverage:100}
-  paintFloor(mesh,paint)
+  paintMesh(mesh,paint)
   const state=g.userData.paint
   assert.ok(state.bevels.length>0)
   for(const k of state.bevels)assert.deepEqual([color.getX(k),color.getY(k),color.getZ(k)],[1,0,0])
@@ -40,7 +40,7 @@ test('paint coats the primary bevel, leaves walls and reverse neutral and toggle
    assert.equal(original[k*3],color.getX(k))
    assert.equal(original[k*3+2],color.getZ(k))
   }
-  paintFloor(mesh,{...paint,enabled:false})
+  paintMesh(mesh,{...paint,enabled:false})
   assert.deepEqual(color.array,original)
  }
 })
@@ -49,12 +49,12 @@ test('black filament leaves paint intact and switching filament does not accumul
  const mesh=new Mesh(build({type:'flat',back:'flat',width:1,depth:1,seed:1}).center())
  const {color}=mesh.geometry.attributes
  const paint={enabled:true,base:'#ff0000',dry:'#0000ff',coverage:0}
- paintFloor(mesh,paint,'#000000')
+ paintMesh(mesh,paint,'#000000')
  const mask=mesh.geometry.userData.paint.mask
  for(let i=0;i<mask.length;i++)assert.equal(color.getX(i),mask[i]<0?0:1)
- paintFloor(mesh,paint,'#00ff00')
+ paintMesh(mesh,paint,'#00ff00')
  for(let i=0;i<mask.length;i++)assert.equal(color.getY(i),mask[i]<0?1:0)
- paintFloor(mesh,{enabled:false},'#0000ff')
+ paintMesh(mesh,{enabled:false},'#0000ff')
  assert.equal(mesh.material.color.getHex(),0x0000ff)
  assert.ok(color.array.every(v=>v===1))
 })
@@ -156,11 +156,39 @@ test('reverse paint uses outward peaks, independent bevel colors and unchanged g
  const {color,position}=g.attributes,original=position.array.slice()
  const front={enabled:true,base:'#ff0000',dry:'#0000ff',coverage:100}
  const back={base:'#00ff00',dry:'#0000ff',coverage:100}
- paintFloor(mesh,front,'#000000',back)
+ paintMesh(mesh,front,'#000000',back)
  const {bevels,reverse}=g.userData.paint
  assert.ok(reverse.bevels.length>0)
  for(const i of reverse.bevels)assert.deepEqual([color.getX(i),color.getY(i),color.getZ(i)],[0,1,0])
  for(const i of bevels)assert.deepEqual([color.getX(i),color.getY(i),color.getZ(i)],[1,0,0])
  assert.ok(reverse.mask.some((weight,i)=>weight>0&&color.getZ(i)>0))
  assert.deepEqual(position.array,original)
+})
+
+test('all structures catch drybrush on convex edges and preserve the fit and STL',async t=>{
+ t.mock.method(globalThis,'fetch',async path=>new Response(await readFile(new URL('../'+path,import.meta.url))))
+ const exporter=new STLExporter()
+ for(const style of [...Object.keys(pillars),'stairs','ladder','stalagmite']){
+  const type=style in pillars?'pillar':style
+  const g=await feature({style,type,rise:type==='stalagmite'?36:1.75})
+  const mesh=new Mesh(g.center()),color=g.attributes.color
+  const stl=()=>new Uint8Array(exporter.parse(mesh,{binary:true}).buffer)
+  const before=stl()
+  const paint={enabled:true,base:'#ff0000',dry:'#0000ff',coverage:0}
+  paintMesh(mesh,paint,'#00ff00')
+  const {mask,neckStart}=g.userData.paint
+  assert.ok(mask.some(v=>v>0),style)
+  for(let k=0;k<color.count;k++){
+   assert.equal(color.getZ(k),0)
+   if(k>=neckStart||g.attributes.position.getZ(k)===g.boundingBox.min.z)assert.equal(color.getY(k),1)
+   else assert.equal(color.getX(k),1)
+  }
+  paintMesh(mesh,{...paint,coverage:100},'#00ff00')
+  assert.ok(mask.some((v,i)=>v>0&&color.getZ(i)>0))
+  assert.equal(g.userData.paint.mask,mask)
+  assert.deepEqual(stl(),before)
+  paintMesh(mesh,{enabled:false},'#00ff00')
+  assert.ok(color.array.every(v=>v===1))
+  assert.equal(mesh.material.color.getHex(),0x00ff00)
+ }
 })

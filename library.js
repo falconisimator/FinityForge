@@ -31,7 +31,9 @@ export function library({floors,pillars,names,current,open,exitPrint}){
   const missing=!Object.hasOwn(names,p.type)||(!single&&Object.hasOwn(floors,p.type)&&!Object.hasOwn(floors,p.back))
   const design={...tileSettings(p.type,{floors,pillars},p),single}
   if(missing)design.back=p.back
-  tiles.push({...t,design,missing})
+  // Legacy saves captured the global switch even while structure paint was hidden.
+  const legacy=!Object.hasOwn(floors,p.type)&&!missing&&!t.structurePaint
+  tiles.push({...t,design,missing,paint:legacy?{...t.paint,enabled:false}:t.paint})
  }
  let board=restoreBoard(read(boardKey),tiles)
  let selected=tiles.find(t=>!t.missing),turn=0,flip=false,erase=false,view
@@ -216,7 +218,8 @@ export function library({floors,pillars,names,current,open,exitPrint}){
   }
   const {design,mesh,paint,reversePaint,filament}=current()
   const reversible=Object.hasOwn(floors,design.type)&&!design.single
-  const tile={id:crypto.randomUUID?.()||Date.now().toString(36),name,design:{...design},paint,reversePaint,filament,reversible}
+  const tile={id:crypto.randomUUID?.()||Date.now().toString(36),name,design:{...design},paint,reversePaint,filament,reversible,
+   structurePaint:!Object.hasOwn(floors,design.type)&&design.type!=='plate'}
   try{tile.image=thumbnail(mesh)}catch{}
   const next=[tile,...tiles]
   if(!write(tileKey,next)){

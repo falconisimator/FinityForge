@@ -43,7 +43,7 @@ function seatStructure(raw){
  const Index=points.length/3>65535?Uint32Array:Uint16Array
  const faces=new Index(index.length+lips.length)
  faces.set(index);faces.set(lips,index.length)
- return {points,faces}
+ return {points,faces,neckStart:n}
 }
 
 const cache=new Map()
@@ -55,7 +55,7 @@ export async function feature({type,style,rise}){
   const raw=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
   cache.set(key,seatStructure(raw))
  }
- const {points,faces}=cache.get(key)
+ const {points,faces,neckStart}=cache.get(key)
  const p=points.slice()
  // Keep the connection profiles and walking surfaces at their original thickness.
  const bottom=type==='pillar'?4:7, top={pillar:40.45,stalagmite:36,stairs:51.45,ladder:51.45}[type]
@@ -64,5 +64,7 @@ export async function feature({type,style,rise}){
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.BufferAttribute(p,3))
  g.setIndex(new T.BufferAttribute(faces,1))
+ g.setAttribute('color',new T.BufferAttribute(new Float32Array(p.length).fill(1),3))
+ g.userData.paint={structure:true,neckStart}
  return g
 }

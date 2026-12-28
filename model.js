@@ -11,7 +11,7 @@ export async function designMesh(p){
  geometry.center()
  geometry.computeVertexNormals()
  const mesh=new T.Mesh(geometry,new T.MeshStandardMaterial({
-  vertexColors:floor||p.type==='plate',flatShading:true,roughness:.95
+  vertexColors:true,flatShading:true,roughness:.95
  }))
  return mesh
 }

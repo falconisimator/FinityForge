@@ -1,4 +1,5 @@
-import {Color} from 'three'
+import {Color,Vector3} from 'three'
+import {seat} from './profile.js'
 
 // Average shadow and highlight bands, ignoring extreme pixels and transparency.
 export function paletteFromPixels(rgba){
@@ -45,7 +46,43 @@ function brushMask(g,{faces,bevels},direction){
  return mask
 }
 
-export function paintFloor(mesh,paint,filament=0xffffff,reversePaint){
+// Structures can face any direction. Measure the signed bend between
+// neighboring triangles so raised corners catch paint and grooves stay dark.
+function structureMask(g){
+ const pos=g.attributes.position,index=g.index.array
+ const edges=new Map(),mask=new Float32Array(pos.count),degree=new Uint16Array(pos.count)
+ const a=new Vector3(),b=new Vector3(),c=new Vector3(),edge=new Vector3(),cross=new Vector3()
+ function join(i,j,normal){
+  const key=Math.min(i,j)*pos.count+Math.max(i,j)
+  const other=edges.get(key)
+  if(!other){edges.set(key,normal);return}
+  edges.delete(key)
+  edge.fromBufferAttribute(pos,j).sub(a.fromBufferAttribute(pos,i)).normalize()
+  const angle=Math.atan2(cross.crossVectors(normal,other).dot(edge),normal.dot(other))
+  for(const k of [i,j]){
+   mask[k]+=angle
+   degree[k]++
+  }
+ }
+ for(let i=0;i<index.length;i+=3){
+  const u=index[i],v=index[i+1],w=index[i+2]
+  a.fromBufferAttribute(pos,u)
+  b.fromBufferAttribute(pos,v).sub(a)
+  c.fromBufferAttribute(pos,w).sub(a)
+  const normal=new Vector3().crossVectors(b,c).normalize()
+  join(u,v,normal);join(v,w,normal);join(w,u,normal)
+ }
+ const bottom=g.boundingBox.min.z
+ for(let k=0;k<mask.length;k++){
+  const z=pos.getZ(k)-bottom
+  if(z<seat-.001||k>=g.userData.paint.neckStart)mask[k]=-1
+  else if(z<seat+.001)mask[k]=0
+  else mask[k]=Math.min(1,Math.max(0,mask[k]/(degree[k]||1)*1.5))
+ }
+ return mask
+}
+
+export function paintMesh(mesh,paint,filament=0xffffff,reversePaint){
  const g=mesh.geometry,state=g.userData.paint
  mesh.material.color.set(filament)
  if(!state)return
@@ -55,8 +92,8 @@ export function paintFloor(mesh,paint,filament=0xffffff,reversePaint){
   return
  }
  state.original??=rgb.array.slice()
- state.mask??=brushMask(g,state,1)
- const back=reversePaint&&state.reverse.faces.length?state.reverse:null
+ state.mask??=state.structure?structureMask(g):brushMask(g,state,1)
+ const back=reversePaint&&state.reverse?.faces.length?state.reverse:null
  if(back)back.mask??=brushMask(g,back,-1)
  // Keep plastic tint separate from both painted faces.
  const c=new Color(),plastic=mesh.material.color.clone()

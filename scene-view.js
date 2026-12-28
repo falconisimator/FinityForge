@@ -2,7 +2,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {pitch,seat} from './profile.js'
 import {designMesh} from './model.js'
-import {paintFloor} from './paint.js'
+import {paintMesh} from './paint.js'
 
 export function sceneView(host,{inspect,click,error,erasing}){
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
@@ -81,7 +81,7 @@ export function sceneView(host,{inspect,click,error,erasing}){
     try{
      if(tile.missing)throw Error('Missing map')
      const mesh=await designMesh(tile.design)
-     paintFloor(mesh,tile.paint,tile.filament,tile.reversePaint||tile.paint)
+     paintMesh(mesh,tile.paint,tile.filament,tile.reversePaint||tile.paint)
      if(active&&board.items.some(b=>b.id===tile.id))cache.set(tile.id,mesh)
      else{mesh.geometry.dispose();mesh.material.dispose()}
     }catch{

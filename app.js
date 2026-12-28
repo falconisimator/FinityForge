@@ -213,7 +213,7 @@ function syncFace(snapshot){
  for(const el of document.querySelectorAll('#library button'))el.setAttribute('aria-current',String(el.dataset.type===key))
  $('flip').setAttribute('aria-pressed',String(flipped))
  $('name').textContent=names[key]+(flipped?' · Reverse':'')
- appearance.restore(p.type,!p.single&&p.type in floors?p.back:null,flipped,snapshot)
+ appearance.restore(p.type,!p.single&&p.type in floors?p.back:null,flipped,snapshot,p.style)
 }
 function selectType(type,reset=false,snapshot){
  if(print)leavePrint()
@@ -232,7 +232,8 @@ $('reset').onclick=()=>selectType(p.type,true)
 function usesMaps(){return p.type in maps||(!p.single&&p.back in maps)}
 function hasRelief(){return p.type!=='flat'||(!p.single&&p.back!=='flat')}
 function settings(){
- $('paint').hidden=!(p.type in floors)
+ $('paint').hidden=p.type==='plate'
+ $('paintHelp').textContent=(p.type in floors?'Paint follows the visible face. ':'Drybrushing highlights raised edges. ')+'Paint stays out of the STL and print preview.'
  remember('active',p.type)
  remember(group(p.type),p)
  const section=(name,body)=>'<section><h3>'+name+'</h3>'+body+'</section>'
@@ -269,6 +270,7 @@ function settings(){
    const key=el.dataset.key
    if(el.tagName==='SELECT')p[key]=el.value
    else p[key]+=Number(el.dataset.step)
+   if(key==='style')syncFace()
    if(key==='back'){
     if(Object.hasOwn(maps,p.back))recordUse(p.back)
     syncFace()

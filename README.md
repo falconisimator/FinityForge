@@ -56,7 +56,9 @@ Set **Global default** to change the preview color for all floors, structures an
 
 ## Paint preview
 
-Turn on **Paint preview** in floor settings to choose a base coat and drybrush color. Coverage controls how strongly raised details pick up the drybrush. Each face is painted down to the bottom of its bevel. Walls and single-sided undersides retain the filament color. Flip a reversible tile to change the reverse paint and get color suggestions for its texture. Front and reverse colors and coverage are saved independently by texture, including when both faces use the same material. The preview switch applies across floors. Resetting a tile keeps your paint and print preferences. Print analysis and STL exports ignore paint.
+Turn on **Paint preview** in floor or structure settings to choose a base coat and drybrush color. Coverage controls how strongly raised details pick up the drybrush. Each face is painted down to the bottom of its bevel. Walls and single-sided undersides retain the filament color. Flip a reversible tile to change the reverse paint and get color suggestions for its texture. Front and reverse colors and coverage are saved independently by texture, including when both faces use the same material. The preview switch applies across floors. Resetting a tile keeps your paint and print preferences. Print analysis and STL exports ignore paint.
+
+Pillars, stalagmites, ladders and stairs use the same controls. Drybrushing picks out convex edges and ridges in every direction. The tapered feet retain their filament color. Each pillar style remembers separate paint colors and coverage. Saved structures retain their appearance in the library and scene builder. Structures saved before this feature stay unpainted until you open, paint and save a new configuration.
 
 For ambientCG textures, **Use suggested colors** applies a pair derived from darker and lighter regions of the color map. The preview uses a local ZIP color image when available or fetches the ambientCG color preview on first use and caches the pair. Suggestions leave your custom colors untouched until you apply them.
 

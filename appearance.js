@@ -1,11 +1,11 @@
 import {saved,remember} from './settings.js'
 import {maps} from './surfaces.js'
-import {paintFloor} from './paint.js'
+import {paintMesh} from './paint.js'
 
 const $=id=>document.getElementById(id)
 export function appearancePanel(textures,redrawMesh){
- let activeType,backType,flipped=false
- const paintKey=()=>flipped?'reversePaint-'+backType:'paint-'+activeType
+ let activeType,backType,frontKey,flipped=false
+ const paintKey=()=>flipped?'reversePaint-'+backType:frontKey
  const paint={enabled:saved.paint?.enabled===true}
  const validColor=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)
  if(validColor(saved.filament))$('defaultFilament').value=saved.filament
@@ -63,14 +63,15 @@ export function appearancePanel(textures,redrawMesh){
   return {base:color('base'),dry:color('dry'),
    coverage:Number.isInteger(coverage)&&coverage>=0&&coverage<=100?coverage:Number($('amount').defaultValue)}
  }
- function restore(type,back,reverse,snapshot){
+ function restore(type,back,reverse,snapshot,style){
+  frontKey=type==='pillar'?'paint-pillar-'+style:'paint-'+type
   flipped=reverse
   activeType=type
   backType=back
   if(snapshot){
    paint.enabled=snapshot.paint.enabled
    remember('paint',{enabled:paint.enabled})
-   remember('paint-'+type,snapshot.paint)
+   remember(frontKey,snapshot.paint)
    if(back)remember('reversePaint-'+back,snapshot.reversePaint||snapshot.paint)
    remember('filament-'+type,snapshot.filament===$('defaultFilament').value?undefined:snapshot.filament)
   }
@@ -103,13 +104,13 @@ export function appearancePanel(textures,redrawMesh){
  }
  for(const id of ['base','dry','amount'])$(id).oninput=savePaint
  function snapshot(){
-  const front=flipped?palette(saved['paint-'+activeType]):paint
+  const front=flipped?palette(saved[frontKey]):paint
   const reverse=flipped?paint:palette(saved['reversePaint-'+backType]||saved['paint-'+backType])
   return {paint:{...front,enabled:paint.enabled},reversePaint:backType?{...reverse}:undefined,filament:$('tileFilament').value}
  }
  function apply(mesh){
   const {paint,filament,reversePaint}=snapshot()
-  paintFloor(mesh,paint,filament,reversePaint)
+  paintMesh(mesh,paint,filament,reversePaint)
  }
  return {restore,snapshot,apply}
 }

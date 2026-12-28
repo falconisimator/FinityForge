@@ -22,6 +22,18 @@ try{
  for(const type of ['plate','pillar','stairs','ladder','stalagmite','Rock030']){
   await page.click('[data-type="'+type+'"]')
   await ready()
+  assert.equal(await page.isVisible('#paint'),type!=='plate')
+  if(type==='pillar'){
+   await page.click('#paintToggle')
+   await page.locator('#base').evaluate(el=>{el.value='#445511';el.dispatchEvent(new Event('input'))})
+   await page.selectOption('[data-key=style]','curved')
+   await ready()
+   assert.notEqual(await page.inputValue('#base'),'#445511')
+   await page.selectOption('[data-key=style]','pillar')
+   await ready()
+   assert.equal(await page.inputValue('#base'),'#445511')
+   await page.click('#paintToggle')
+  }
  }
  await page.click('#sides')
  await page.click('[data-key=width][data-step="-1"]')
