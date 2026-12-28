@@ -4,7 +4,8 @@ import {BoxGeometry} from 'three'
 import {layerBuilder,loops,footprint} from '../layers.js'
 import {slice} from '../slice.js'
 import {classify,sampleLoop} from '../bridges.js'
-import {build} from '../geometry.js'
+import {build,feature,pillars} from '../geometry.js'
+import {readFile} from 'node:fs/promises'
 import {paintFloor,paletteFromPixels} from '../paint.js'
 import {Mesh} from 'three'
 import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
@@ -59,6 +60,26 @@ test('black filament leaves paint intact and switching filament does not accumul
  paintFloor(mesh,{enabled:false},'#0000ff')
  assert.equal(mesh.material.color.getHex(),0x0000ff)
  assert.ok(color.array.every(v=>v===1))
+})
+
+test('all structure feet match the flat seat at minimum and maximum rise',async t=>{
+ t.mock.method(globalThis,'fetch',async path=>new Response(await readFile(new URL('../'+path,import.meta.url))))
+ for(const style of [...Object.keys(pillars),'stairs','ladder','stalagmite']){
+  const type=style in pillars?'pillar':style
+  for(const rise of type==='stalagmite'?[24,52]:[1,2.5]){
+   const g=await feature({type,style,rise})
+   const p=g.attributes.position
+   const base=[]
+   for(let i=0;i<p.count;i++)if(p.getZ(i)<2)base.push([p.getX(i),p.getY(i),p.getZ(i)])
+   const cells=type==='stairs'?2:1
+   assert.equal(base.length,12*cells,style)
+   for(let cell=0;cell<cells;cell++)for(const [inset,h] of [[0,1.57156],[.5,1.57156],[1.60042,0]]){
+    for(const x of [inset,25.1-inset])for(const y of [inset,25.1-inset]){
+     assert.ok(base.some(([u,v,z])=>Math.hypot(u-x,v-y-cell*25.4,z-h)<.00001),style)
+    }
+   }
+  }
+ }
 })
 
 test('flat seat matches the 0.20 mm trial on every fitting face',()=>{
