@@ -40,7 +40,75 @@ function relief(type,x,y,s){
  return .27*hash(i,row,s+2)+.18*wear+.12*grain+.15*swirl+.92*Math.exp(-Math.max(0,d)*(big?3.7:2.55))
 }
 
-export function build({type,width,depth,back,seed,straight}){
+export const maps={PavingStones049:'Fan cobbles',Rock030:'Fractured rock',Grass004:'Meadow grass',WoodFloor041:'Wood planks'}
+// Compressed 1024 x 1024 unsigned 8-bit height maps, loaded on first use.
+// Parameters are the reference crop (x, y, width in pixels) and relief in mm.
+const crops={
+ "PavingStones049": [
+  98,
+  50,
+  428,
+  1.15
+ ],
+ "Rock030": [
+  60,
+  60,
+  890,
+  1.6
+ ],
+ "Grass004": [
+  340,
+  520,
+  206,
+  1.1
+ ],
+ "WoodFloor041": [
+  313,
+  195,
+  434,
+  1.2
+ ]
+}
+const pixels=new Map()
+const pending=new Map()
+async function loadMap(id){
+ if(pixels.has(id))return
+ if(!pending.has(id))pending.set(id,(async()=>{
+  const response=await fetch('./textures/'+id+'.bin')
+  if(!response.ok)throw Error('Missing height map '+id)
+  const stream=response.body.pipeThrough(new DecompressionStream('gzip'))
+  const bytes=new Uint8Array(await new Response(stream).arrayBuffer())
+  if(bytes.length!==1024*1024)throw Error('Invalid height map '+id)
+  pixels.set(id,bytes)
+ })().finally(()=>pending.delete(id)))
+ return pending.get(id)
+}
+export function prepareMaps({type,back}){
+ return Promise.all([type,back].filter(id=>id in maps).map(loadMap))
+}
+function patch(id,seed,scale,n){
+ const [x,y,width,height]=crops[id]
+ const data=pixels.get(id)
+ const u=x+width/2+(seed===1?0:1024*hash(seed,33,12))
+ const v=y+width/2+(seed===1?0:1024*hash(seed,14,9))
+ const read=(x,y)=>data[(x&1023)+((y&1023)<<10)]
+ const step=width/(scale*n)
+ const m=n+1, z=new Float64Array(m*m), samples=Math.ceil(step)
+ for(let j=0;j<m;j++)for(let i=0;i<m;i++){
+  const a=u+(i-n/2)*step,b=v+(n/2-j)*step
+  let sum=0
+  for(let l=0;l<samples;l++)for(let k=0;k<samples;k++){
+   const X=a+((k+.5)/samples-.5)*step,Y=b+((l+.5)/samples-.5)*step
+   const ix=Math.floor(X),iy=Math.floor(Y)
+   sum+=mix(mix(read(ix,iy),read(ix+1,iy),X-ix),mix(read(ix,iy+1),read(ix+1,iy+1),X-ix),Y-iy)
+  }
+  z[j*m+i]=sum/(samples*samples)
+ }
+ const sorted=z.slice().sort(),low=sorted[80],high=sorted[z.length-81]
+ return z.map(val=>height*Math.min(1,Math.max(0,(high-val)/Math.max(1,high-low))))
+}
+
+export function build({type,width,depth,back,seed,scale=1,straight}){
  const pos=[],rgb=[],idx=[]
  function point(x,y,z,c=1){
   pos.push(x,y,z);rgb.push(c,c,c)
@@ -88,9 +156,10 @@ export function build({type,width,depth,back,seed,straight}){
   for(const flip of [false,true]){
    const kind=flip?back:type, rim=flip?low:high
    const step=2*face/n,m=n+1,start=pos.length/3
-   const z=new Float64Array(m*m)
-   for(let b=0;b<=n;b++)for(let a=0;a<=n;a++)
-    z[b*m+a]=relief(kind,a*step,b*step,seed+31*i+421*j)
+   const tileSeed=seed+31*i+421*j
+   const z=kind in maps?patch(kind,tileSeed,scale,n):new Float64Array(m*m)
+   if(!(kind in maps))for(let b=0;b<=n;b++)for(let a=0;a<=n;a++)
+    z[b*m+a]=relief(kind,a*step,b*step,tileSeed)
    // Limit changes along the vertical axis when the print rests on its edge.
    for(let t=m;t<z.length;t++)z[t]=Math.max(z[t],z[t-m]-step*(slope-.01))
    for(let t=z.length-m-1;t>=0;t--)z[t]=Math.max(z[t],z[t+m]-step*(slope-.01))

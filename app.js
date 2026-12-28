@@ -1,18 +1,19 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
-import {Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,Dices,ChevronDown,ExternalLink} from 'lucide'
-import {floors,pillars,build,feature} from './geometry.js'
+import {Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink} from 'lucide'
+import {maps,prepareMaps,floors as original,pillars,build,feature} from './geometry.js'
 import thumbs from './thumbs.js'
 
 const $=id=>document.getElementById(id)
 function icon(name){
- const data={Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,Dices,ChevronDown,ExternalLink}[name]
+ const data={Download,Plus,Minus,Scan,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink}[name]
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+data.map(([tag,o])=>'<'+tag+' '+Object.entries(o).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'
 }
 document.querySelectorAll('i').forEach(el=>el.outerHTML=el.dataset.i==='Github'?'GitHub '+icon('ExternalLink'):icon(el.dataset.i))
 document.querySelectorAll('button[title]').forEach(el=>el.setAttribute('aria-label',el.title))
-const categories={'Floors':floors,'Structures':{pillar:'Stone pillar',stalagmite:'Stalagmite',ladder:'Ladder',stairs:'Staircase'},'Foundation':{plate:'Baseplate'}}
+const floors={...original,...maps}
+const categories={'Floors':original,'ambientCG':maps,'Structures':{pillar:'Stone pillar',stalagmite:'Stalagmite',ladder:'Ladder',stairs:'Staircase'},'Foundation':{plate:'Baseplate'}}
 const names=Object.assign({},...Object.values(categories))
 for(const [group,list] of Object.entries(categories)){
  $('library').insertAdjacentHTML('beforeend','<h3>'+group+'</h3>')
@@ -101,14 +102,14 @@ function present(){
 }
 controls?.addEventListener('change',()=>{if(mesh)present()})
 $('home').onclick=home
-$('grid').onclick=()=>{$('grid').setAttribute('aria-pressed',String(grid.visible=!grid.visible));present()}
-$('flip').onclick=()=>{$('flip').setAttribute('aria-pressed',String(flipped=!flipped));present()}
+$('grid').onclick=()=>{$('grid').setAttribute('aria-pressed',String(grid.visible=!grid.visible));if(mesh)present()}
+$('flip').onclick=()=>{$('flip').setAttribute('aria-pressed',String(flipped=!flipped));if(mesh)present()}
 for(const [id,k] of [['in',1.22],['out',1/1.22]])$(id).onclick=()=>{camera.zoom=T.MathUtils.clamp(camera.zoom*k,.42,6);resize()}
 
 let p
 function selectType(type,reset=false){
  const sameGroup=type in floors&&p?.type in floors&&!reset
- p=sameGroup?{...p,type}:{type,width:type==='plate'?4:2,depth:type==='plate'?4:2,back:'flat',seed:1,straight:4,style:'pillar',rise:type==='stalagmite'?36:1.75}
+ p=sameGroup?{...p,type}:{type,width:type==='plate'?4:2,depth:type==='plate'?4:2,back:'flat',seed:1,scale:1,straight:4,style:'pillar',rise:type==='stalagmite'?36:1.75}
  document.querySelectorAll('nav button').forEach(el=>el.setAttribute('aria-current',el.dataset.type===type))
  flipped=false;$('flip').setAttribute('aria-pressed','false')
  $('flip').hidden=!(type in floors)
@@ -116,6 +117,7 @@ function selectType(type,reset=false){
  settings();update(true)
 }
 $('reset').onclick=()=>selectType(p.type,true)
+function usesMaps(){return p.type in maps||p.back in maps}
 function settings(){
  const section=(name,body)=>'<section><h3>'+name+'</h3>'+body+'</section>'
  const btn=(title,key,k,symbol,disabled)=>'<button aria-label="'+title+'" title="'+title+'" data-key="'+key+'" data-step="'+k+'" '+(disabled?'disabled':'')+'>'+icon(symbol)+'</button>'
@@ -130,8 +132,9 @@ function settings(){
  if(floor||plate)html+=section('Grid size',step('Width','width',1,plate?10:4)+step('Depth','depth',1,plate?10:4))
  if(floor){
   let body=pick('Reverse face','back',floors)
-  if([p.type,p.back].some(t=>!['flat','squares'].includes(t)))
-   body+='<div class="row">Variation<div class="step">'+'<span style="padding-left:14px">'+p.seed.toString().padStart(2,'0')+'</span>'+btn('Next variation','seed',1,'Dices',false)+'</div></div>'
+  if(usesMaps())body+=step('Scale (×)','scale',.5,3,.25)
+  if([p.type,p.back].some(t=>!['flat','squares'].includes(t)))body+=step('Seed','seed',1,99)
+  if(usesMaps())body+='<p class="map-help">Larger scales enlarge details. Change the seed to sample a different area.</p>'
   html+=section('Surface',body)
  }else if(plate)html+=section('Profile',step('Straight wall (mm)','straight',2,8,.5))
  else html+=section('Structure',(p.type==='pillar'?pick('Pillar style','style',pillars):'')+(p.type==='stalagmite'?step('Height (mm)','rise',24,52,2):step('Rise (units)','rise',1,2.5,.25)))
@@ -139,8 +142,7 @@ function settings(){
  for(const el of document.querySelectorAll('[data-key]')){
   function change(){
    const key=el.dataset.key
-   if(key==='seed')p.seed=p.seed%99+1
-   else if(el.tagName==='SELECT')p[key]=el.value
+   if(el.tagName==='SELECT')p[key]=el.value
    else p[key]+=Number(el.dataset.step)
    settings();update()
    document.querySelector('[aria-label="'+el.title+'"]')?.focus({preventScroll:true})
@@ -156,6 +158,12 @@ async function update(reset){
  $('save').disabled=true
  $('notice').textContent=''
  try{
+  if(floor&&usesMaps()){
+   $('notice').textContent='Loading texture…'
+   await prepareMaps(p)
+   if(v!==version)return
+   $('notice').textContent=''
+  }
   const g=floor||plate?build(p):await feature(p)
   if(v!==version){g.dispose();return}
   g.center();g.computeVertexNormals()
@@ -179,7 +187,7 @@ async function update(reset){
   present();resize()
   if(!renderer)$('notice').textContent='WebGL unavailable. STL downloads still work.'
   $('save').disabled=false
- }catch(e){console.error(e);$('notice').textContent='Could not load this model. Try resetting.'}
+ }catch(e){if(v!==version)return;console.error(e);$('notice').textContent='Could not load this model. Try resetting.'}
 }
 $('save').onclick=()=>{
  const obj=new T.Mesh(mesh.geometry)
@@ -191,7 +199,7 @@ $('save').onclick=()=>{
  const data=new STLExporter().parse(obj,{binary:true})
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([data],{type:'model/stl'}))
- const tag=p.type in floors?p.type+'-'+p.back+'-'+p.width+'x'+p.depth+'-v'+p.seed:p.type==='plate'?'plate-'+p.width+'x'+p.depth+'-'+p.straight+'mm':(p.type==='pillar'?p.style+'-pillar':p.type)+'-'+p.rise
+ const tag=p.type in floors?p.type+'-'+p.back+'-'+p.width+'x'+p.depth+'-seed'+p.seed+(usesMaps()?'-scale'+p.scale:''):p.type==='plate'?'plate-'+p.width+'x'+p.depth+'-'+p.straight+'mm':(p.type==='pillar'?p.style+'-pillar':p.type)+'-'+p.rise
  link.download='FinityForge-'+tag+'.stl'
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
