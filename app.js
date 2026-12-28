@@ -78,6 +78,7 @@ function resize(){
  camera.updateProjectionMatrix();render()
 }
 function home(){
+ controls?.target.set(0,0,0)
  if(print&&side.length===1)camera.position.set(102,-284,100)
  else camera.position.set(156,-212,186)
  camera.zoom=1
@@ -90,14 +91,14 @@ try{
  renderer.domElement.id='model'
  main.prepend(renderer.domElement)
  controls=new OrbitControls(camera,renderer.domElement)
- controls.enablePan=false;controls.minZoom=.42;controls.maxZoom=6
+ controls.enablePan=true;controls.zoomToCursor=true;controls.minZoom=.42;controls.maxZoom=40
  
  new ResizeObserver(resize).observe(main)
  home()
 }catch(e){console.warn(e);renderer=null;$('tools').hidden=true}
 function present(){
  mesh.rotation.x=flipped?Math.PI:0
- const z=(print?.object||mesh).geometry.boundingBox.min.z
+ const z=print?print.bottom:mesh.geometry.boundingBox.min.z
  contact.position.z=z-.02
  grid.position.z=z-.04
  contact.visible=grid.visible&&camera.position.z>0
@@ -107,7 +108,7 @@ controls?.addEventListener('change',()=>{if(mesh)present()})
 $('home').onclick=home
 $('grid').onclick=()=>{$('grid').setAttribute('aria-pressed',String(grid.visible=!grid.visible));if(mesh)present()}
 $('flip').onclick=()=>{$('flip').setAttribute('aria-pressed',String(flipped=!flipped));if(mesh)present()}
-for(const [id,k] of [['in',1.22],['out',1/1.22]])$(id).onclick=()=>{camera.zoom=T.MathUtils.clamp(camera.zoom*k,.42,6);resize()}
+for(const [id,k] of [['in',1.22],['out',1/1.22]])$(id).onclick=()=>{camera.zoom=T.MathUtils.clamp(camera.zoom*k,.42,40);resize()}
 
 let p
 function setSingle(single){
@@ -217,7 +218,7 @@ function clearPreview(){
  if(print){scene.remove(print.object);print.dispose();print=null}
 }
 function enterPrint(){
- oldView={span,scale:contact.scale.clone(),camera:camera.position.clone(),zoom:camera.zoom,size:$('size').textContent}
+ oldView={span,scale:contact.scale.clone(),camera:camera.position.clone(),target:controls?.target.clone(),zoom:camera.zoom,size:$('size').textContent}
  document.body.classList.add('printing')
  $('editor').hidden=true
  $('processing').hidden=false
@@ -240,7 +241,8 @@ function leavePrint(){
  span=oldView.span
  contact.scale.copy(oldView.scale)
  camera.position.copy(oldView.camera);camera.zoom=oldView.zoom
- camera.lookAt(0,0,0);controls?.update();present();resize()
+ if(controls){controls.target.copy(oldView.target);controls.update()}
+ present();resize()
 }
 function place(id){
  clearPreview()
@@ -257,9 +259,22 @@ function place(id){
  contact.scale.set(x*1.44,y*1.44,1)
  span=Math.max(x+y*.74,y+x*.74,z*1.72+(x+y)*.45)
  if(id.length===1)span=Math.max(1.48*x+.54*y,1.52*z+.52*y+.22*x)
- home();present();analyze()
+ home();present();analyze(true)
 }
-function analyze(){
+let stats
+function showLayers(on){
+ $('modelMode').setAttribute('aria-pressed',String(!on))
+ $('layersMode').setAttribute('aria-pressed',String(on))
+ print.setLayers(on)
+ $('weak').textContent=(on?stats.layerWeak:stats.weak).toFixed(1)+'%'
+ $('radius').textContent=on?'Outside corner radius ≈ '+Number((stats.width/2).toFixed(4))+' mm.':'Original STL geometry.'
+ $('notice').textContent=!renderer?'WebGL is required for the heatmap.':on&&stats.empty?stats.empty+' layers lost at this width.':''
+ render()
+}
+$('modelMode').onclick=()=>showLayers(false)
+$('layersMode').onclick=()=>showLayers(true)
+function analyze(newOrientation=false){
+ const fraction=newOrientation===true?1:Number($('cut').value)/Number($('cut').max)
  clearTimeout(timer)
  print.stop()
  const nozzle=$('nozzle').valueAsNumber,layer=$('layer').valueAsNumber
@@ -277,15 +292,15 @@ function analyze(){
  const fail=()=>{$('notice').textContent='Preview unavailable. Try changing the print settings.'}
  timer=setTimeout(()=>{
   try{
-   print.analyze(nozzle,layer,width,({layers,weak})=>{
-    $('notice').textContent=renderer?'':'WebGL is required for the heatmap.'
+   print.analyze(nozzle,layer,width,({layers,weak,printed})=>{
+    stats={weak,width,layerWeak:printed.weak,empty:printed.empty}
     $('analysis').hidden=false
     $('cut').max=layers
-    $('cut').value=layers
-    $('weak').textContent=weak.toFixed(1)+'%'
+    $('cut').value=Math.max(1,Math.round(layers*fraction))
+    showLayers($('layersMode').getAttribute('aria-pressed')==='true')
     print.object.visible=true
     $('cut').oninput()
-   },fail)
+   },fail,percent=>{$('notice').textContent='Building layers… '+percent+'%'})
   }catch(e){console.error(e);fail()}
  },100)
 }

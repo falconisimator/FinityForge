@@ -1,12 +1,12 @@
 // Self-contained so the static site and the offline HTML can run it in a worker.
 // Input: bed-aligned, non-indexed triangle positions in millimetres.
-export function slice({xyz,nozzle,width=nozzle,layer,height}){
+export function slice({xyz,nozzle,width=nozzle,layer,height},onLayer){
  const count=xyz.length/9, layers=Math.ceil((height-1e-5)/layer)
  const first=Array.from({length:layers},()=>[]),last=Array.from({length:layers+1},()=>[])
  const angles=new Float32Array(count),shifts=new Float32Array(count),weight=new Float32Array(count)
  const base=new Float32Array(count)
  const eps=1e-6
- const plane=l=>Math.min((l+.5)*layer,height-eps)-eps
+ const plane=l=>(l*layer+Math.min((l+1)*layer,height))/2-eps
  // Classify facets smaller than a layer from their normals. The bed supports
  // the first layer. All angles are measured outward from vertical.
  for(let i=0;i<count;i++){
@@ -42,22 +42,23 @@ export function slice({xyz,nozzle,width=nozzle,layer,height}){
   return best>=radius*radius?Infinity:Math.sqrt(best)
  }
  for(let l=0;l<layers;l++){
-  const z=plane(l),next=new Map()
+  const z=plane(l),next=new Map(),segments=[]
   for(const i of last[l])active.delete(i)
   for(const i of first[l])active.add(i)
   for(const i of active){
    const t=i*9
-   let x,y,X,Y
+   let x,y,X,Y,up
    for(let j=0;j<3;j++){
     const a=t+3*j,b=t+3*((j+1)%3)
     const za=xyz[a+2],zb=xyz[b+2]
     if((za<=z)===(zb<=z))continue
     const f=(z-za)/(zb-za)
     const px=xyz[a]+f*(xyz[b]-xyz[a]),py=xyz[a+1]+f*(xyz[b+1]-xyz[a+1])
-    if(x===undefined){x=px;y=py}else{X=px;Y=py}
+    if(x===undefined){x=px;y=py;up=zb>za}else{X=px;Y=py}
    }
    if(X===undefined)continue
    const dx=X-x,dy=Y-y,len=Math.hypot(dx,dy)
+   if(onLayer&&X!==undefined)segments.push(up?[X,Y,x,y]:[x,y,X,Y])
    if(len<eps)continue
    // Keep only the last two slices. Index segments in a spatial hash.
    const s={x,y,dx,dy,inv:1/(len*len)}
@@ -85,6 +86,7 @@ export function slice({xyz,nozzle,width=nozzle,layer,height}){
     if(offset>width*.5+eps)weak+=len/n
    }
   }
+  onLayer?.(l,segments,z)
   prev=next
  }
  for(let i=0;i<count;i++){
@@ -96,7 +98,6 @@ export function slice({xyz,nozzle,width=nozzle,layer,height}){
 }
 
 export function slicer(){
- const source='const slice='+slice.toString()+';onmessage=e=>{const r=slice(e.data);postMessage(r,[r.angles.buffer,r.shifts.buffer])}'
- const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
+ const url=URL.createObjectURL(new Blob([SLICE_WORKER],{type:'text/javascript'}))
  try{return new Worker(url)}finally{URL.revokeObjectURL(url)}
 }

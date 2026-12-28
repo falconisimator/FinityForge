@@ -39,7 +39,7 @@
   <button id="grid" title="Toggle grid" aria-pressed="true"><i data-i="Grid2x2"></i></button>
   <button id="flip" title="Flip tile"><i data-i="FlipVertical2"></i>Flip tile</button>
  </div>
- <div class="hint">Drag to rotate &nbsp; · &nbsp; Scroll to zoom</div>
+ <div class="hint">Drag to rotate &nbsp; · &nbsp; Right-drag to pan &nbsp; · &nbsp; Scroll to zoom</div>
 </main>
 <aside id="editor">
  <div class="row"><h2>Settings</h2><button id="reset" title="Reset settings"><i data-i="RotateCcw"></i>Reset</button></div>
@@ -75,6 +75,11 @@
   </div>
  </section>
  <section id="analysis">
+  <div id="viewMode" role="group" aria-label="Preview geometry">
+   <button id="modelMode" aria-pressed="false">Model</button>
+   <button id="layersMode" aria-pressed="true">Layers</button>
+  </div>
+  <p id="radius" class="map-help"></p>
   <div class="row"><h3>Layer preview</h3><output id="layerCount" for="cut"></output></div>
   <input id="cut" type="range" min="1" max="1" value="1" aria-label="Show layers up to">
   <div class="row">Print height <b id="printHeight"></b></div>

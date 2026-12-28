@@ -1,0 +1,158 @@
+import C from 'clipper-lib'
+import earcut from 'earcut'
+
+const S=10000 // integer units per mm
+const key=(x,y)=>x*10000000+y
+
+// Follow oriented triangle cuts with solid on the left. Retain the winding
+// of holes so an inward offset grows them and contracts the outer wall.
+export function loops(segments,tolerance){
+ const edges=new Map()
+ for(const s of segments){
+  const x=Math.round(s[0]*S),y=Math.round(s[1]*S)
+  const X=Math.round(s[2]*S),Y=Math.round(s[3]*S)
+  const a=key(x,y),b=key(X,Y)
+  if(a===b)continue
+  edges.set(a,{X:x,Y:y,to:b,other:edges.get(a)})
+ }
+ const paths=[]
+ for(const start of edges.keys()){
+  while(edges.has(start)){
+   let k=start
+   const path=[]
+   do{
+    const e=edges.get(k)
+    if(!e)break
+    path.push({X:e.X,Y:e.Y})
+    if(e.other)edges.set(k,e.other);else edges.delete(k)
+    k=e.to
+   }while(k!==start)
+   if(k!==start||path.length<3)continue
+   const clean=C.Clipper.CleanPolygon(path,tolerance*S)
+   if(clean.length>=3)paths.push(clean)
+  }
+ }
+ return paths
+}
+
+// A round extrusion must fit inside the desired section. First find the
+// feasible centre positions, then sweep the same radius around that region.
+export function footprint(paths,width){
+ const r=width*S/2,tol=Math.max(1,Math.min(60,r*.019))
+ const result=new C.PolyTree()
+ if(!paths.length)return result
+ const offset=(input,delta,output)=>{
+  const op=new C.ClipperOffset(2,tol)
+  op.AddPaths(input,C.JoinType.jtRound,C.EndType.etClosedPolygon)
+  op.Execute(output,delta)
+ }
+ const centers=[]
+ offset(paths,-r,centers)
+ if(centers.length)offset(centers,r,result)
+ return result
+}
+
+// Horizontal scanline parity distinguishes points supported by the previous
+// layer's interior from overhangs. Search only nearby edges for the offset.
+function sectionIndex(range){
+ const rows=new Map(),cells=new Map()
+ const add=(map,k,e)=>{
+  const list=map.get(k)
+  if(list)list.push(e);else map.set(k,[e])
+ }
+ function edge(x,y,X,Y){
+  const dx=X-x,dy=Y-y
+  if(!dx&&!dy)return
+  const e={x,y,X,Y,dx,dy,inv:1/(dx*dx+dy*dy)}
+  const a=Math.floor(Math.min(y,Y)/range),b=Math.floor(Math.max(y,Y)/range)
+  for(let j=a;j<=b;j++){
+   if(dy)add(rows,j,e)
+   const f=dy?Math.max(0,Math.min(1,(j*range-y)/dy)):0
+   const g=dy?Math.max(0,Math.min(1,((j+1)*range-y)/dy)):1
+   const left=Math.floor(Math.min(x+dx*f,x+dx*g)/range)
+   const right=Math.floor(Math.max(x+dx*f,x+dx*g)/range)
+   for(let i=left;i<=right;i++)add(cells,key(i,j),e)
+  }
+ }
+ function offset(x,y){
+  const i=Math.floor(x/range),j=Math.floor(y/range)
+  let inside=false,best=range*range
+  const row=rows.get(j)
+  if(row)for(const e of row){
+   if((e.y>y)!==(e.Y>y)&&x<e.x+e.dx*(y-e.y)/e.dy)inside=!inside
+  }
+  if(inside)return 0
+  for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++){
+   const list=cells.get(key(u,v))
+   if(!list)continue
+   for(const e of list){
+    const dx=x-e.x,dy=y-e.y
+    const f=Math.max(0,Math.min(1,(dx*e.dx+dy*e.dy)*e.inv))
+    best=Math.min(best,(dx-f*e.dx)**2+(dy-f*e.dy)**2)
+   }
+  }
+  return best>=range*range?Infinity:Math.sqrt(best)
+ }
+ return {edge,offset}
+}
+
+function join(parts,Type,n){
+ const result=new Type(n)
+ let pos=0
+ for(const part of parts){result.set(part,pos);pos+=part.length}
+ return result
+}
+
+export function layerBuilder({width,layer,height,nozzle}){
+ const parts=[],indices=[],ends=[],range=Math.max(width,4*layer)
+ let previous,prevZ,total=0,weak=0,nv=0,ni=0,empty=0
+ function add(l,segments,z){
+  const paths=loops(segments,Math.min(.01,width*.02))
+  const tree=footprint(paths,width)
+  const next=sectionIndex(range),v=[],tri=[]
+  const bottom=l*layer,top=Math.min(height,bottom+layer)
+  for(let node=tree.GetFirst();node;node=node.GetNext()){
+   if(node.IsHole())continue
+   const coords=[],holes=[],start=nv+v.length/5
+   for(const ring of [node,...node.Childs()]){
+    const path=ring.Contour()
+    if(ring!==node)holes.push(coords.length/2)
+    const begin=nv+v.length/5
+    for(let i=0;i<path.length;i++){
+     const a=path[i],b=path[(i+1)%path.length]
+     const x=a.X/S,y=a.Y/S,X=b.X/S,Y=b.Y/S
+     next.edge(x,y,X,Y)
+     const d=previous?previous.offset(x,y):0
+     const angle=d?Math.atan2(d,z-prevZ)*180/Math.PI:0
+     const shift=Math.min(100,d/width*100)
+     coords.push(x,y)
+     v.push(x,y,bottom,angle,shift,x,y,top,angle,shift)
+     const u=begin+i*2,w=begin+((i+1)%path.length)*2
+     tri.push(u,w,w+1,u,w+1,u+1)
+     if(!previous)continue
+     const len=Math.hypot(X-x,Y-y),n=Math.ceil(len/(nozzle*.5))
+     total+=len
+     for(let j=0;j<n;j++){
+      const f=(j+.5)/n
+      if(previous.offset(x+f*(X-x),y+f*(Y-y))>width/2+1e-6)weak+=len/n
+     }
+    }
+   }
+   const caps=earcut(coords,holes)
+   for(let j=0;j<caps.length;j+=3){
+    const a=start+2*caps[j],b=start+2*caps[j+1],c=start+2*caps[j+2]
+    tri.push(a+1,b+1,c+1,a,c,b)
+   }
+  }
+  if(!tri.length&&segments.length)empty++
+  nv+=v.length/5;ni+=tri.length
+  parts.push(new Float32Array(v));indices.push(new Uint32Array(tri))
+  ends.push(ni)
+  previous=next;prevZ=z
+ }
+ function finish(){
+  return {vertices:join(parts,Float32Array,nv*5),indices:join(indices,Uint32Array,ni),
+   ends:new Uint32Array(ends),empty,weak:total?100*weak/total:0}
+ }
+ return {add,finish}
+}

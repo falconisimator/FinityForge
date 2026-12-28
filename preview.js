@@ -32,7 +32,8 @@ export function preview(source,side){
  const height=size.z
  const values=new T.BufferAttribute(new Float32Array(index.length*2),2)
  g.setAttribute('values',values)
- const uniforms={shiftMode:{value:false},bottom:{value:g.boundingBox.min.z},stepZ:{value:.2},cut:{value:height+1}}
+ const bottom=g.boundingBox.min.z
+ const uniforms={shiftMode:{value:false},layered:{value:true},bottom:{value:bottom},stepZ:{value:.2},cut:{value:height+1}}
  const mat=new T.ShaderMaterial({
   uniforms,side:T.DoubleSide,
   vertexShader:`
@@ -40,18 +41,20 @@ export function preview(source,side){
    uniform bool shiftMode;
    uniform float bottom;
    varying float z,a;
-   varying vec3 v;
+   varying vec3 v,local;
    void main(){
     z=position.z-bottom;
     a=shiftMode?values.y*0.9:values.x;
     vec4 p=modelViewMatrix*vec4(position,1.);
     v=p.xyz;
+    local=position;
     gl_Position=projectionMatrix*p;
    }`,
   fragmentShader:`
    uniform float stepZ,cut;
    varying float z,a;
-   varying vec3 v;
+   varying vec3 v,local;
+   uniform bool layered;
    vec3 heat(float t){
     vec3 green=vec3(19.,132.,113.)/255.,lime=vec3(112.,186.,105.)/255.;
     vec3 yellow=vec3(1.,221./255.,0.),orange=vec3(1.,131./255.,36./255.),red=vec3(223.,48.,41.)/255.;
@@ -64,18 +67,23 @@ export function preview(source,side){
     vec3 n=normalize(cross(dFdx(v),dFdy(v)));
     float f=z/stepZ;
     float px=fwidth(f);
-    if(z>cut)discard;
-    float groove=(1.-smoothstep(.015,.09+px*.4,abs(fract(f+.5)-.5)))*(1.-smoothstep(.4,1.,px))*smoothstep(.001,.03,px);
+    vec3 surface=normalize(cross(dFdx(local),dFdy(local)));
+    if(!layered&&z>cut)discard;
+    bool wall=layered&&abs(surface.z)<.5;
+    float groove=wall?(1.-smoothstep(.015,.09+px*.4,abs(fract(f+.5)-.5)))*(1.-smoothstep(.4,1.,px)):0.;
     float diffuse=dot(n,normalize(vec3(-.4,.65,.65)));
-    vec3 color=heat(clamp(a,0.,90.))*(.84+.19*diffuse-.18*groove);
+    if(wall)diffuse+=.54*(2.*fract(f)-1.)*(1.-smoothstep(.15,.55,px));
+    float metric=layered&&surface.z>.5?0.:a;
+    vec3 color=heat(clamp(metric,0.,90.))*(.84+.19*diffuse-.24*groove);
     if(!gl_FrontFacing)color*=.60;
     gl_FragColor=vec4(color,1.);
    }`
  })
  const object=new T.Mesh(g,mat)
- let worker
+ const stacked=new T.BufferGeometry()
+ let worker,ends
  function stop(){worker?.terminate();worker=null}
- function analyze(nozzle,layer,width,done,fail){
+ function analyze(nozzle,layer,width,done,fail,progress){
   stop()
   const positions=xyz.slice()
   for(let i=2;i<positions.length;i+=3)positions[i]-=g.boundingBox.min.z
@@ -83,18 +91,41 @@ export function preview(source,side){
   uniforms.cut.value=height+1
   worker=slicer()
   worker.onmessage=({data})=>{
+   if(data.progress!==undefined){progress(data.progress);return}
    stop()
    for(let i=0;i<data.angles.length;i++){
     for(let j=0;j<3;j++)values.setXY(i*3+j,data.angles[i],data.shifts[i])
    }
    values.needsUpdate=true
+   const printed=data.printed
+   stacked.dispose()
+   const buffer=new T.InterleavedBuffer(printed.vertices,5)
+   stacked.setAttribute('position',new T.InterleavedBufferAttribute(buffer,3,0))
+   stacked.setAttribute('values',new T.InterleavedBufferAttribute(buffer,2,3))
+   stacked.setIndex(new T.BufferAttribute(printed.indices,1))
+   stacked.boundingBox=g.boundingBox.clone()
+   stacked.boundingBox.min.z=0;stacked.boundingBox.max.z=height
+   stacked.boundingSphere=stacked.boundingBox.getBoundingSphere(new T.Sphere())
+   ends=printed.ends
+   setLayers(uniforms.layered.value)
    done(data)
   }
   worker.onerror=()=>{stop();fail()}
   worker.postMessage({xyz:positions,nozzle,layer,width,height},[positions.buffer])
  }
- function clip(l,all){uniforms.cut.value=all?height+1:uniforms.stepZ.value*l}
- function dispose(){stop();g.dispose();mat.dispose()}
+ function setLayers(on){
+  uniforms.layered.value=on
+  object.geometry=on?stacked:g
+  object.position.z=on?bottom:0
+  uniforms.bottom.value=on?0:bottom
+  mat.side=on?T.FrontSide:T.DoubleSide
+  mat.needsUpdate=true
+ }
+ function clip(l,all){
+  uniforms.cut.value=all?height+1:uniforms.stepZ.value*l
+  if(ends)stacked.setDrawRange(0,ends[l-1])
+ }
+ function dispose(){stop();stacked.dispose();g.dispose();mat.dispose()}
  function setShift(on){uniforms.shiftMode.value=on}
- return {object,size,analyze,clip,dispose,stop,setShift}
+ return {object,size,bottom,analyze,clip,dispose,stop,setShift,setLayers}
 }
