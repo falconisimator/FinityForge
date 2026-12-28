@@ -110,10 +110,35 @@ $('grid').onclick=()=>{$('grid').setAttribute('aria-pressed',String(grid.visible
 $('flip').onclick=()=>{$('flip').setAttribute('aria-pressed',String(flipped=!flipped));if(mesh)present()}
 for(const [id,k] of [['in',1.22],['out',1/1.22]])$(id).onclick=()=>{camera.zoom=T.MathUtils.clamp(camera.zoom*k,.42,40);resize()}
 
+// Keep only small design parameters, never meshes or preview buffers.
+const storageKey='finityforge.settings.v1'
+let saved={}
+try{
+ const data=JSON.parse(localStorage.getItem(storageKey))
+ if(data&&typeof data==='object'&&!Array.isArray(data))saved=data
+}catch{}
+function remember(key,value){
+ saved[key]=value
+ try{localStorage.setItem(storageKey,JSON.stringify(saved))}catch{}
+}
+const group=type=>Object.hasOwn(floors,type)?'floor':type
+function tileSettings(type,reset){
+ const t=reset?{}:saved[group(type)]||{},plate=type==='plate',rock=type==='stalagmite'
+ const number=(key,min,max,step,fallback)=>{
+  const v=t[key]
+  return Number.isFinite(v)&&v>=min&&v<=max&&Number.isInteger((v-min)/step)?v:fallback
+ }
+ return {type,width:number('width',1,plate?10:4,1,plate?4:2),depth:number('depth',1,plate?10:4,1,plate?4:2),
+  back:typeof t.back==='string'&&Object.hasOwn(floors,t.back)?t.back:'flat',
+  seed:number('seed',1,99,1,1),scale:number('scale',.5,3,.25,1),straight:number('straight',2,8,.5,4),
+  style:typeof t.style==='string'&&Object.hasOwn(pillars,t.style)?t.style:'pillar',
+  rise:rock?number('rise',24,52,2,36):number('rise',1,2.5,.25,1.75)}
+}
 let p
 function setSingle(single){
  $('sides').setAttribute('aria-checked',String(!single))
  p.single=single
+ remember('single',single)
  if(p.type in floors)selectType(p.type)
 }
 $('sides').onclick=()=>setSingle(!p.single)
@@ -122,9 +147,11 @@ for(const button of document.querySelectorAll('[data-side]')){
 }
 function selectType(type,reset=false){
  if(print)leavePrint()
- const sameGroup=type in floors&&p?.type in floors&&!reset
- p=sameGroup?{...p,type}:{type,width:type==='plate'?4:2,depth:type==='plate'?4:2,back:'flat',seed:1,scale:1,straight:4,style:'pillar',rise:type==='stalagmite'?36:1.75}
- if(reset&&type in floors)$('sides').setAttribute('aria-checked','true')
+ p=tileSettings(type,reset)
+ if(reset&&type in floors){
+  $('sides').setAttribute('aria-checked','true')
+  remember('single',false)
+ }
  p.single=$('sides').getAttribute('aria-checked')==='false'
  document.querySelectorAll('#library button').forEach(el=>el.setAttribute('aria-current',el.dataset.type===type))
  flipped=false;$('flip').setAttribute('aria-pressed','false')
@@ -135,6 +162,8 @@ function selectType(type,reset=false){
 $('reset').onclick=()=>selectType(p.type,true)
 function usesMaps(){return p.type in maps||(!p.single&&p.back in maps)}
 function settings(){
+ remember('active',p.type)
+ remember(group(p.type),p)
  const section=(name,body)=>'<section><h3>'+name+'</h3>'+body+'</section>'
  const btn=(title,key,k,symbol,disabled)=>'<button aria-label="'+title+'" title="'+title+'" data-key="'+key+'" data-step="'+k+'" '+(disabled?'disabled':'')+'>'+icon(symbol)+'</button>'
  function step(label,key,min,max,k=1){
@@ -226,7 +255,9 @@ function enterPrint(){
  $('flip').hidden=true
  $('save').innerHTML=icon('Download')+'Download STL'
  mesh.visible=false
- place(p.type in floors?'1':p.type==='stairs'?'4':'F2')
+ const bed=saved['bed-'+group(p.type)]
+ place(typeof bed==='string'&&Object.hasOwn(orientations,bed)?bed:p.type in floors?'1':p.type==='stairs'?'4':'F2')
+ $(metric).click()
 }
 function leavePrint(){
  clearPreview()
@@ -247,6 +278,7 @@ function leavePrint(){
 function place(id){
  clearPreview()
  side=id
+ remember('bed-'+group(p.type),id)
  for(const b of $('orientations').children)b.setAttribute('aria-pressed',String(b.dataset.bed===id))
  const face=id==='F1'?names[p.type]:p.single?'Smooth':names[p.back]
  $('orientationHint').textContent=p.type in floors&&id.length>1?face+' against the bed':orientations[id]
@@ -272,8 +304,8 @@ function showLayers(on){
   'No outer loop in '+stats.empty+' preview layer'+(stats.empty===1?'':'s')+' at this width.':''
  render()
 }
-$('modelMode').onclick=()=>showLayers(false)
-$('layersMode').onclick=()=>showLayers(true)
+$('modelMode').onclick=()=>{remember('model',true);showLayers(false)}
+$('layersMode').onclick=()=>{remember('model',false);showLayers(true)}
 function analyze(newOrientation=false){
  const fraction=newOrientation===true?1:Number($('cut').value)/Number($('cut').max)
  clearTimeout(timer)
@@ -291,6 +323,7 @@ function analyze(newOrientation=false){
  print.object.visible=false
  render()
  if(error)return
+ remember('print',{nozzle,layer,lineWidth:line.value?width:null})
  const fail=()=>{$('notice').textContent='Preview unavailable. Try changing the print settings.'}
  timer=setTimeout(()=>{
   try{
@@ -308,7 +341,7 @@ function analyze(newOrientation=false){
  },100)
 }
 $('nozzle').oninput=$('layer').oninput=$('lineWidth').oninput=analyze
-let metric='angle'
+let metric=['angle','shift','bridge'].includes(saved.metric)?saved.metric:'angle'
 function limit(id){return $(id).validity.valid?$(id).valueAsNumber:Number($(id).defaultValue)}
 function applyMetric(){
  print.setShift(metric==='shift')
@@ -334,6 +367,7 @@ function bridgeSummary(){
 }
 for(const btn of $('metrics').children)btn.onclick=()=>{
  metric=btn.id
+ remember('metric',metric)
  for(const b of $('metrics').children){
   b.setAttribute('aria-pressed',String(b===btn))
   $(b.id+'Key').hidden=b!==btn
@@ -353,8 +387,11 @@ for(const btn of $('metrics').children)btn.onclick=()=>{
  render()
 }
 for(const field of [$('spanLimit'),$('leverLimit')]){
- field.oninput=()=>{applyMetric();bridgeSummary();render()}
- field.onchange=()=>{if(!field.validity.valid)field.value=field.defaultValue}
+ field.oninput=()=>{
+  if(field.validity.valid)remember(field.id,field.valueAsNumber)
+  applyMetric();bridgeSummary();render()
+ }
+ field.onchange=()=>{if(!field.validity.valid){field.value=field.defaultValue;field.oninput()}}
 }
 $('cut').oninput=()=>{
  const l=Number($('cut').value),max=Number($('cut').max)
@@ -376,5 +413,17 @@ $('save').onclick=()=>{
  link.download='FinityForge-'+tag+'-bed'+side+'.stl'
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
-selectType('cobble')
+for(const id of ['nozzle','layer','lineWidth','spanLimit','leverLimit']){
+ const field=$(id),value=id.endsWith('Limit')?saved[id]:saved.print?.[id]
+ if(Number.isFinite(value)&&value>=Number(field.min)&&value<=Number(field.max))field.value=value
+}
+if($('layer').valueAsNumber>$('nozzle').valueAsNumber){
+ for(const id of ['layer','nozzle'])$(id).value=$(id).defaultValue
+}
+if(saved.model===true&&metric!=='bridge'){
+ $('modelMode').setAttribute('aria-pressed','true')
+ $('layersMode').setAttribute('aria-pressed','false')
+}
+$('sides').setAttribute('aria-checked',String(saved.single!==true))
+selectType(typeof saved.active==='string'&&Object.hasOwn(names,saved.active)?saved.active:'cobble')
 

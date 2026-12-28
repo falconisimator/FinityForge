@@ -16,6 +16,10 @@ The four [CC0 ambientCG](https://docs.ambientcg.com/license/) displacement maps 
 
 Double-sided floors have tapered edges on both faces. Use the orange Flip tile button to inspect the reverse. Single-sided floors keep the same tapered underside with a smooth bottom. A 0.4 mm chamfer at 45 degrees follows the textured top around the outside edge only. An ambientCG texture spans the entire single-sided grid.
 
+## Saved settings
+
+The designer reopens the most recent tile. The browser stores floor settings, individual structure and baseplate settings, bed orientation by group, print dimensions, heatmap mode, preview mode and bridge limits locally. Reset restores the current tile's defaults and keeps print preferences. Clearing site data removes saved settings. If browser storage is blocked, the designer still works for the current page.
+
 ## Prepare Print
 
 Choose **Prepare Print** to put a floor on side 1. Sides 1–4 put the front, right, back or left edge down. F1 places the primary texture on the bed and F2 places the reverse on the bed. The processing panel defaults to a 0.4 mm nozzle and 0.2 mm layers. Use **Edit tile** to return without losing the design.
