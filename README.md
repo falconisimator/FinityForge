@@ -8,7 +8,7 @@ Choose a floor in the library, set the grid size and reverse surface, and use th
 
 ## Surface controls
 
-All ten built-in floor choices work on either face without uploads. Seed (1–99) selects a repeatable pattern. For ambientCG materials, scale (0.5×–3×) controls feature size around the same center. Both sides share the settings. Each cell samples a different position. Seed 1 at 1× reproduces the reference crop on the first cell.
+All ten built-in floor choices work on either face without uploads. Seed (1–99) selects a repeatable pattern. For ambientCG materials, XY scale (0.5×–3×) controls feature size around the same center. Vertical scale (0.25×–2×) changes texture depth on both faces, with a 3 mm limit per face. The 7 mm height and seating lip stay fixed. Seed 1 at 1× reproduces the reference crop on the first cell.
 
 The four [CC0 ambientCG](https://docs.ambientcg.com/license/) displacement maps are [PavingStones049](https://ambientcg.com/a/PavingStones049), [Rock030](https://ambientcg.com/a/Rock030), [Grass004](https://ambientcg.com/a/Grass004) and [WoodFloor041](https://ambientcg.com/a/WoodFloor041). The generator loads filtered, compressed height data from this site on demand and incorporates the surface into the exported mesh.
 
@@ -30,7 +30,9 @@ The designer reopens the most recent tile. The browser stores floor settings, in
 
 ## Paint preview
 
-Turn on **Paint preview** in floor settings to choose a base coat and drybrush color. Coverage controls how strongly raised details pick up the drybrush. The base coat covers the primary face down to the bottom of its bevel. Walls and the reverse remain neutral. These settings are shared across floors and saved in this browser, including when you switch the preview off. Resetting a tile keeps your paint and print preferences. Print analysis and STL exports ignore paint.
+Turn on **Paint preview** in floor settings to choose a base coat and drybrush color. Coverage controls how strongly raised details pick up the drybrush. The base coat covers the primary face down to the bottom of its bevel. Walls and the reverse remain neutral. Each primary floor texture remembers its own colors and coverage in this browser. The preview switch applies across floors. Resetting a tile keeps your paint and print preferences. Print analysis and STL exports ignore paint.
+
+For ambientCG textures, **Use suggested colors** applies a pair derived from darker and lighter regions of the color map. The preview uses a local ZIP color image when available or fetches the ambientCG color preview on first use and caches the pair. Suggestions leave your custom colors untouched until you apply them.
 
 ## Prepare Print
 

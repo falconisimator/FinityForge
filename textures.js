@@ -1,4 +1,5 @@
 import {mapFromZip} from './archive.js'
+import {paletteFromPixels} from './paint.js'
 const $=id=>document.getElementById(id)
 const media='https://acg-media.struffelproductions.com/file/ambientCG-Web/media/thumbnail/256-WEBP/'
 const source='https://f003.backblazeb2.com/file/ambientCG-Web/media/surface-preview/'
@@ -42,6 +43,13 @@ function canvas(size){
  const c=document.createElement('canvas')
  c.width=c.height=size
  return c.getContext('2d')
+}
+async function samplePalette(blob){
+ const image=await createImageBitmap(blob,{resizeWidth:128,resizeHeight:128})
+ const ctx=canvas(128)
+ ctx.drawImage(image,0,0,128,128)
+ image.close()
+ return paletteFromPixels(ctx.getImageData(0,0,128,128).data)
 }
 async function decode(blob){
  if(blob.size>64*1024*1024)throw Error('Choose an image smaller than 64 MB.')
@@ -124,10 +132,14 @@ export function textureBrowser({register,remove,select}){
     }
    }else if(/\.zip$/i.test(file.name)){
     const result=await mapFromZip(file)
+    if(!result.color){
+     try{item={...item,palette:await samplePalette((await mapFromZip(file,true)).image)}}catch{}
+    }
     file=result.image
     item={...item,kind:result.color?'Color':'Displacement'}
    }
    const {bytes,thumbnail}=await decode(file)
+   if(item.kind==='Color')item={...item,palette:await samplePalette(file)}
    if(signal.aborted)return
    const record={...item,thumbnail}
    await write(record,bytes)
@@ -234,5 +246,14 @@ export function textureBrowser({register,remove,select}){
   }
   save({key:'local-'+crypto.randomUUID(),title},file)
  }
- return {open,restore}
+ async function suggest(key,signal){
+  const item=library.get(key)
+  if(item?.palette)return item.palette
+  const id=item?item.id:key
+  if(!id||!/^\w+$/.test(id))return null
+  const response=await window.fetch(source+id+'/'+id+'_SQ_Color.jpg',{signal,credentials:'omit'})
+  if(!response.ok)throw Error('Missing color map')
+  return samplePalette(await response.blob())
+ }
+ return {open,restore,suggest,hasSource:key=>!library.has(key)||Boolean(library.get(key).id||library.get(key).palette)}
 }

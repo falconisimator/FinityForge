@@ -1,5 +1,25 @@
 import {Color} from 'three'
 
+// Average shadow and highlight bands, ignoring extreme pixels and transparency.
+export function paletteFromPixels(rgba){
+ const samples=[]
+ for(let i=0;i<rgba.length;i+=4){
+  if(rgba[i+3]<128)continue
+  samples.push([rgba[i],rgba[i+1],rgba[i+2],.2126*rgba[i]+.7152*rgba[i+1]+.0722*rgba[i+2]])
+ }
+ if(!samples.length)return null
+ samples.sort((a,b)=>a[3]-b[3])
+ function band(lo,hi,shade){
+  const subset=samples.slice(Math.floor(lo*samples.length),Math.ceil(hi*samples.length))
+  return '#'+[0,1,2].map(channel=>{
+   const mean=subset.reduce((s,p)=>s+p[channel],0)/subset.length
+   const value=shade<0?mean*(1+shade):mean+(255-mean)*shade
+   return Math.round(value).toString(16).padStart(2,'0')
+  }).join('')
+ }
+ return {base:band(.08,.28,-.18),dry:band(.75,.95,.18)}
+}
+
 // Sample local peaks at three brush sizes once per mesh. Negative values
 // leave walls and the reverse untouched. Zero receives only the base coat.
 function brushMask(g){

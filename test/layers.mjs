@@ -5,9 +5,27 @@ import {layerBuilder,loops,footprint} from '../layers.js'
 import {slice} from '../slice.js'
 import {classify,sampleLoop} from '../bridges.js'
 import {build} from '../geometry.js'
-import {paintFloor} from '../paint.js'
+import {paintFloor,paletteFromPixels} from '../paint.js'
 import {Mesh} from 'three'
 import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
+
+test('suggested paint uses shadow and highlight colors and ignores transparency',()=>{
+ const pair=paletteFromPixels([100,120,80,255,255,0,0,0,180,200,160,255])
+ assert.deepEqual(pair,{base:'#526242',dry:'#c2d2b1'})
+ assert.equal(paletteFromPixels([255,0,0,0]),null)
+})
+
+test('vertical scale changes grout depth without moving the peaks or underside',()=>{
+ for(const single of [true,false])for(const verticalScale of [.25,1,2]){
+  const g=build({type:'squares',back:'squares',width:1,depth:1,seed:1,single,verticalScale})
+  const {start,m}=g.userData.paint.faces[0]
+  const pos=g.attributes.position
+  assert.ok(Math.abs(pos.getZ(start+(m*m-1)/2)-(7-.45*verticalScale))<.00001)
+  g.computeBoundingBox()
+  assert.equal(g.boundingBox.min.z,0)
+  assert.equal(g.boundingBox.max.z,7)
+ }
+})
 
 test('paint coats the primary bevel, leaves walls and reverse neutral and toggles off cleanly',()=>{
  for(const single of [true,false]){

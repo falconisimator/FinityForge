@@ -48,6 +48,8 @@ const textures=textureBrowser({
  },
  remove({key}){
   forgetMap(key)
+  delete saved['paint-'+key]
+  delete saved['palette-'+key]
   delete floors[key];delete names[key]
   locals.querySelector('[data-type="'+key+'"]')?.remove()
   if(p.type===key||p.back===key)selectType(p.type===key?'cobble':p.type)
@@ -152,27 +154,69 @@ function remember(key,value){
 }
 const group=type=>Object.hasOwn(floors,type)?'floor':type
 const paint={enabled:saved.paint?.enabled===true}
-for(const id of ['base','dry']){
- const value=saved.paint?.[id]
- if(typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value))$(id).value=value
+const validColor=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)
+const lastFloor=saved.floor?.type
+if(typeof lastFloor==='string'&&validColor(saved.paint?.base)){
+ remember('paint-'+lastFloor,saved.paint)
+ remember('paint',{enabled:paint.enabled})
 }
-const coverage=saved.paint?.coverage
-if(Number.isInteger(coverage)&&coverage>=0&&coverage<=100)$('amount').value=coverage
-function updatePaint(){
+let paletteRequest
+async function suggestColors(){
+ paletteRequest?.abort()
+ const key=p.type
+ const visible=paint.enabled&&key in maps&&textures.hasSource(key)
+ $('palette').hidden=!visible
+ $('applyPalette').hidden=true
+ if(!visible)return
+ paletteRequest=new AbortController()
+ const {signal}=paletteRequest
+ $('paletteStatus').textContent='Sampling texture colors…'
+ try{
+  const cacheKey='palette-'+key
+  const pair=saved[cacheKey]||await textures.suggest(key,signal)
+  if(signal.aborted)return
+  if(!validColor(pair?.base)||!validColor(pair?.dry))throw Error()
+  if(!saved[cacheKey])remember(cacheKey,pair)
+  $('paletteStatus').textContent=''
+  $('baseSwatch').style.backgroundColor=pair.base
+  $('drySwatch').style.backgroundColor=pair.dry
+  $('applyPalette').hidden=false
+  $('applyPalette').onclick=()=>{
+   $('base').value=pair.base
+   $('dry').value=pair.dry
+   savePaint()
+  }
+ }catch{
+  if(!signal.aborted)$('paletteStatus').textContent='Texture colors unavailable. Choose colors below.'
+ }
+}
+function restorePaint(){
+ const preset=saved['paint-'+p.type]
+ for(const id of ['base','dry'])$(id).value=validColor(preset?.[id])?preset[id]:$(id).defaultValue
+ const coverage=preset?.coverage
+ $('amount').value=Number.isInteger(coverage)&&coverage>=0&&coverage<=100?coverage:$('amount').defaultValue
+ updatePaint(false)
+ suggestColors()
+}
+function updatePaint(redraw=true){
  paint.base=$('base').value
  paint.dry=$('dry').value
  paint.coverage=$('amount').valueAsNumber
  $('coverage').textContent=paint.coverage+'%'
  $('paintToggle').setAttribute('aria-checked',String(paint.enabled))
  $('paintControls').hidden=!paint.enabled
- if(mesh){paintFloor(mesh,paint);render()}
+ if(redraw&&mesh){paintFloor(mesh,paint);render()}
 }
-updatePaint()
 function savePaint(){
  updatePaint()
- remember('paint',paint)
+ remember('paint-'+p.type,{base:paint.base,dry:paint.dry,coverage:paint.coverage})
 }
-$('paintToggle').onclick=()=>{paint.enabled=!paint.enabled;savePaint()}
+$('paintToggle').onclick=()=>{
+ paint.enabled=!paint.enabled
+ remember('paint',{enabled:paint.enabled})
+ updatePaint()
+ suggestColors()
+}
 for(const id of ['base','dry','amount'])$(id).oninput=savePaint
 function tileSettings(type,reset){
  const t=reset?{}:saved[group(type)]||{},plate=type==='plate',rock=type==='stalagmite'
@@ -183,6 +227,7 @@ function tileSettings(type,reset){
  return {type,width:number('width',1,plate?10:4,1,plate?4:2),depth:number('depth',1,plate?10:4,1,plate?4:2),
   back:typeof t.back==='string'&&Object.hasOwn(floors,t.back)?t.back:'flat',
   seed:number('seed',1,99,1,1),scale:number('scale',.5,3,.25,1),straight:number('straight',2,8,.5,4),
+  verticalScale:number('verticalScale',.25,2,.25,1),
   style:typeof t.style==='string'&&Object.hasOwn(pillars,t.style)?t.style:'pillar',
   rise:rock?number('rise',24,52,2,36):number('rise',1,2.5,.25,1.75)}
 }
@@ -209,10 +254,12 @@ function selectType(type,reset=false){
  flipped=false;$('flip').setAttribute('aria-pressed','false')
  $('flip').hidden=!(type in floors)||Boolean(p.single)
  $('name').textContent=names[type]
+ restorePaint()
  settings();update(true)
 }
 $('reset').onclick=()=>selectType(p.type,true)
 function usesMaps(){return p.type in maps||(!p.single&&p.back in maps)}
+function hasRelief(){return p.type!=='flat'||(!p.single&&p.back!=='flat')}
 function settings(){
  $('paint').hidden=!(p.type in floors)
  remember('active',p.type)
@@ -230,9 +277,10 @@ function settings(){
  if(floor||plate)html+=section('Grid size',step('Width','width',1,plate?10:4)+step('Depth','depth',1,plate?10:4))
  if(floor){
   let body=p.single?'':pick('Reverse face','back',floors)
-  if(usesMaps())body+=step('Scale (×)','scale',.5,3,.25)
+  if(usesMaps())body+=step('XY scale (×)','scale',.5,3,.25)
+  if(hasRelief())body+=step('Vertical scale (×)','verticalScale',.25,2,.25)
   if([p.type,p.single?'flat':p.back].some(t=>!['flat','squares'].includes(t)))body+=step('Seed','seed',1,99)
-  if(usesMaps())body+='<p class="map-help">Larger scales enlarge details. Change the seed to sample a different area.</p>'
+  if(hasRelief())body+='<p class="map-help">'+(usesMaps()?'XY scale changes feature size. Seed moves the crop. ':'')+'Vertical scale changes relief depth'+(p.single?'':' on both faces')+' up to 3 mm. Tile height stays at 7 mm.</p>'
   if(body)html+=section('Surface',body)
  }else if(plate)html+=section('Profile',step('Straight wall (mm)','straight',2,8,.5))
  else html+=section('Structure',(p.type==='pillar'?pick('Pillar style','style',pillars):'')+(p.type==='stalagmite'?step('Height (mm)','rise',24,52,2):step('Rise (units)','rise',1,2.5,.25)))
@@ -464,7 +512,8 @@ $('save').onclick=()=>{
  link.href=URL.createObjectURL(new Blob([data],{type:'model/stl'}))
  const surface=p.single?'single':p.back+'-double'
  const tag=p.type in floors?p.type+'-'+surface+'-'+p.width+'x'+p.depth+'-seed'+p.seed+(usesMaps()?'-scale'+p.scale:''):p.type==='plate'?'plate-'+p.width+'x'+p.depth+'-'+p.straight+'mm':(p.type==='pillar'?p.style+'-pillar':p.type)+'-'+p.rise
- link.download='FinityForge-'+tag+'-bed'+side+'.stl'
+ const zTag=p.type in floors&&hasRelief()&&p.verticalScale!==1?'-z'+p.verticalScale:''
+ link.download='FinityForge-'+tag+zTag+'-bed'+side+'.stl'
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
 for(const id of ['nozzle','layer','lineWidth','spanLimit','leverLimit']){

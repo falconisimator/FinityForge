@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinityForge · Tile Generator</title>
-<link rel="stylesheet" href="style.css?v=library">
+<link rel="stylesheet" href="style.css?v=palette">
 <link rel="icon" href="logo.svg">
 </head>
 <body>
@@ -47,6 +47,10 @@
  <section id="paint" hidden>
   <div class="row"><h3 id="paintLabel">Paint preview</h3><button id="paintToggle" role="switch" aria-labelledby="paintLabel" aria-checked="false"></button></div>
   <div id="paintControls" hidden>
+   <div id="palette" hidden>
+    <span id="paletteStatus" role="status"></span>
+    <button id="applyPalette" hidden><span id="baseSwatch"></span><span id="drySwatch"></span>Use suggested colors</button>
+   </div>
    <label class="row">Base coat<input type="color" id="base" value="#54473f"></label>
    <label class="row">Drybrush<input type="color" id="dry" value="#e7cda5"></label>
    <label class="row" for="amount">Drybrush coverage<output id="coverage" for="amount">70%</output></label>
@@ -129,5 +133,5 @@
  <div class="row" id="textureFooter"><span id="textureCount"></span><button id="prevTextures">Previous</button><button id="nextTextures">Next</button></div>
  <p class="map-help">Download &amp; use saves a height map in this browser. You can export a PNG from Saved. Imported images stay on this device. Lighter pixels rise higher.</p>
 </dialog>
-<script src="site.js?v=library" defer></script>
+<script src="site.js?v=palette" defer></script>
 </body></html>

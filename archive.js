@@ -1,5 +1,5 @@
 // Read one image from an ambientCG ZIP. Never extract paths or other files.
-export async function mapFromZip(file){
+export async function mapFromZip(file,colorOnly=false){
  const limit=64*1024*1024
  const view=async(start,length)=>new DataView(await file.slice(start,start+length).arrayBuffer())
  const end=await view(Math.max(0,file.size-65557),65557)
@@ -16,7 +16,7 @@ export async function mapFromZip(file){
   const n=directory.getUint16(i+28,true)
   const name=decoder.decode(new Uint8Array(directory.buffer,i+46,n))
   const match=name.match(/(?:^|[_/ -])(displacement|height|color)\.(?:png|jpe?g|webp)$/i)
-  if(match){
+  if(match&&(!colorOnly||match[1].toLowerCase()==='color')){
    const color=match[1].toLowerCase()==='color'
    selected={color,method:directory.getUint16(i+10,true),size:directory.getUint32(i+20,true),
     raw:directory.getUint32(i+24,true),at:directory.getUint32(i+42,true)}

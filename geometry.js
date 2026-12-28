@@ -151,7 +151,7 @@ function continuousTop(type,width,depth,n,seed,scale){
  return (i,j)=>z[j*stride+i]-min
 }
 
-export function build({type,width,depth,back,seed,scale=1,straight,single=false}){
+export function build({type,width,depth,back,seed,scale=1,verticalScale=1,straight,single=false}){
  const pos=[],rgb=[],idx=[]
  const faces=[],bevels=[]
  function point(x,y,z,c=1){
@@ -215,7 +215,7 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
    // edge vertex with a wall vertex 0.4 mm lower for a 45 degree chamfer.
    const bevel=.4, inset=bounds.map((b,k)=>outer[k]?b-bevel:b)
    for(let b=0;b<=n;b++)for(let a=0;a<=n;a++){
-    const d=topDepth(i*n+a,j*n+b)
+    const d=Math.min(3,verticalScale*topDepth(i*n+a,j*n+b))
     const id=point(x+mix(-inset[3],inset[1],a/n),y+mix(-inset[0],inset[2],b/n),7-d,Math.max(.32,1-.48*d*d))
     if(a&&b)quad(id-m-1,id-m,id,id-1)
    }
@@ -269,6 +269,8 @@ export function build({type,width,depth,back,seed,scale=1,straight,single=false}
    // Normalize against surviving peaks so the cut cannot lower the tile.
    let min=Infinity
    for(let b=margin;b<=size-margin;b++)for(let a=margin;a<=size-margin;a++)min=Math.min(min,z[b*m+a])
+   // Scale only recesses. Keep at least 1 mm of core between opposing faces.
+   if(verticalScale!==1)for(let k=0;k<z.length;k++)z[k]=min+Math.min(3,(z[k]-min)*verticalScale)
    // Deep relief must meet the ledge without opening a slit at the rim.
    for(let t=0;t<=size;t++)for(const k of [t,size*m+t,t*m,t*m+size])
     z[k]=Math.min(z[k],min+seat-.001)
