@@ -1,4 +1,4 @@
-import {track} from './analytics.js'
+import {track,trackTiles} from './analytics.js'
 import {arrange,measure,plateSTL,countPieces} from './plates.js'
 import {saved,remember} from './settings.js'
 import {orientations,bedFor} from './preview.js'
@@ -123,8 +123,10 @@ export function prepareBatch(tiles,{board,name,selected}){
    const exported=plates[selector.selectedIndex]
    track('download',exported.length)
    for(const side of new Set(exported.map(p=>p.side)))track('orientation',side)
-   const designs=tiles.filter(t=>exported.some(p=>p.id===t.id)).map(t=>t.design)
-   for(const single of new Set(designs.filter(p=>Object.hasOwn(floors,p.type)||Object.hasOwn(maps,p.type)).map(p=>p.single))){
+   const floorTiles=tiles.filter(({design:p})=>Object.hasOwn(floors,p.type)||Object.hasOwn(maps,p.type))
+   const floorIds=new Set(floorTiles.map(t=>t.id))
+   trackTiles(exported.filter(p=>floorIds.has(p.id)).length)
+   for(const single of new Set(floorTiles.filter(t=>exported.some(p=>p.id===t.id)).map(t=>t.design.single))){
     track(single?'single-sided':'double-sided')
    }
    setTimeout(()=>URL.revokeObjectURL(link.href),30000)

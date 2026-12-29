@@ -1,4 +1,4 @@
-import {track,startAnalytics} from './analytics.js'
+import {track,trackTiles,startAnalytics} from './analytics.js'
 import {library} from './library.js'
 import {processingPanel} from './processing.js'
 import {saved,remember,limits,tileSettings} from './settings.js'
@@ -404,6 +404,7 @@ $('save').onclick=()=>{
  link.download='FinityForge-'+tag+zTag+'-bed'+side+'.stl'
  link.click()
  track('download',1)
+ if(Object.hasOwn(floors,p.type))trackTiles(1)
  track('orientation',side)
  if(p.type in floors)track(p.single?'single-sided':'double-sided')
  setTimeout(()=>URL.revokeObjectURL(link.href),30000)

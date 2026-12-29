@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {eventName} from '../analytics.js'
+import {eventName,exportGroups} from '../analytics.js'
 
 test('analytics sends only approved categories, orientations and piece counts',()=>{
  assert.equal(eventName('tile','cobble'),'tile-cobble')
@@ -14,4 +14,11 @@ test('analytics sends only approved categories, orientations and piece counts',(
    assert.equal(eventName(action,value),undefined)
   }
  }
+})
+
+test('export groups preserve the number of copies per plate',()=>{
+ for(const n of [0,1,2,3,4,9,10,16,37,999,4096,15000]){
+  assert.equal(exportGroups(n).reduce((a,b)=>a+b,0),n)
+ }
+ for(const n of [-1,1.5,Infinity,'10'])assert.deepEqual(exportGroups(n),[])
 })
