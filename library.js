@@ -1,3 +1,4 @@
+import {track} from './analytics.js'
 import {prepareBatch} from './batch.js'
 import {sceneLibrary} from './scenes.js'
 import {thumbnail} from './sample.js'
@@ -140,6 +141,8 @@ export function library({floors,pillars,names,current,open,exitPrint}){
   if(mode===next)return
   if(mode==='openScene')view?.close()
   mode=next
+  if(next==='myTiles')track('library-open')
+  if(next==='openScene')track('scene-open')
   for(const button of $('workspaces').children)button.setAttribute('aria-pressed',String(button.id===mode))
   workspace.hidden=mode==='generator'
   document.body.classList.toggle('browsing',!workspace.hidden)
@@ -226,6 +229,7 @@ export function library({floors,pillars,names,current,open,exitPrint}){
    message.textContent='Could not save. Check browser storage and available space.'
    return
   }
+  track('tile-save')
   tiles=next
   selected=tile
   turn=0;flip=false;erase=false

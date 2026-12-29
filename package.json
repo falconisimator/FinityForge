@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test test/*.mjs",
-    "smoke": "npm run offline && node smoke.mjs",
+    "smoke": "npm run offline && node smoke.mjs && node analytics-smoke.mjs",
     "check": "npm test && node build.mjs --check",
     "offline": "node build.mjs --offline"
   },

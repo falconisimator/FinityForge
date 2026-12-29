@@ -39,7 +39,7 @@ if(process.argv.includes('--offline')){
  // Only bare fetch() calls load bundled data. Remote requests use window.fetch().
  const inline='{const assets='+JSON.stringify(assets)+';const fetch=path=>window.fetch(assets[path]);\n'+script+'\n}'
  const styles=css.replace('inter.woff2',await url('inter.woff2','font/woff2'))
- const page=html.replace(/<link rel="stylesheet" href="style\.css\?v=\w+">/,()=>'<style>'+styles+'</style>')
+ const page=html.replace(/<meta name="goatcounter-site"[^>]*>/,'').replace(/<link rel="stylesheet" href="style\.css\?v=\w+">/,()=>'<style>'+styles+'</style>')
   .replace('logo.svg',await url('logo.svg','image/svg+xml'))
   .replace(/<script src="site\.js\?v=\w+" defer><\/script>/,()=>'<script>'+inline+'</script>')
  if(!page.includes(inline)||!page.includes(styles))throw Error('Offline template mismatch')

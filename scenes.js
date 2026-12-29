@@ -1,3 +1,4 @@
+import {track} from './analytics.js'
 import {restoreBoard} from './layout.js'
 
 const $=id=>document.getElementById(id)
@@ -36,7 +37,7 @@ export function sceneLibrary({read,write,status,snapshot,tiles,board,load,print}
    title.textContent=entry.name
    info.textContent=data.width+' × '+data.depth+' · '+data.items.length+' pieces'
    const actions=document.createElement('div')
-   const open=action('Load',()=>{setName(entry.name);load(data)})
+   const open=action('Load',()=>{setName(entry.name);load(data);track('scene-load')})
    const prepare=action('Prepare print',()=>print(data,entry.name))
    prepare.disabled=!data.items.length
    if(data.items.length!==entry.board.items.length){
@@ -80,6 +81,7 @@ export function sceneLibrary({read,write,status,snapshot,tiles,board,load,print}
   const next=[saved,...scenes.filter(s=>s!==prior)]
   if(!write(key,next)){$('sceneMessage').textContent='Could not save. Check browser storage.';return}
   scenes=next
+  track('scene-save')
   setName(name)
   dialog.close()
   status('Saved “'+name+'” to Library')

@@ -346,3 +346,15 @@ body.browsing{height:100dvh}
  #plateBody{display:block}
  #plateMap{width:100%}
 }
+
+/* Optional first-party consent controls */
+#privacy{padding:7px;color:var(--muted)}
+#analyticsChoice{position:fixed;z-index:20;bottom:15px;left:15px;width:min(380px,calc(100vw - 30px));max-height:85dvh;overflow:auto;padding:17px;border-radius:12px;background:white;border:1px solid var(--line);box-shadow:0 6px 26px #14263224}
+#analyticsChoice p{font-size:12px;line-height:1.55;color:#4b545e;margin:8px 0 12px}
+#analyticsChoice a{display:inline;padding:0;text-decoration:underline;color:inherit}
+#analyticsChoice button{flex:1;border:1px solid #d5dadf;padding:10px}
+#analyticsChoice button:hover{background:#fff5ee;color:#aa3909}
+@media(max-width:550px){
+ #privacy{padding:4px}
+ header:has(#privacy:not([hidden])) #save svg{display:none}
+}

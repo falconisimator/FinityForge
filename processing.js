@@ -1,3 +1,4 @@
+import {track} from './analytics.js'
 import {saved,remember} from './settings.js'
 
 const $=id=>document.getElementById(id)
@@ -38,7 +39,7 @@ export function processingPanel({current,render,hasRenderer}){
   render()
   if(error)return
   remember('print',{nozzle,layer,lineWidth:line.value?width:null})
-  const fail=()=>{$('notice').textContent='Preview unavailable. Try changing the print settings.'}
+  const fail=()=>{track('error-analysis');$('notice').textContent='Preview unavailable. Try changing the print settings.'}
   timer=setTimeout(()=>{
    try{
     current().analyze(nozzle,layer,width,({layers,weak,printed})=>{

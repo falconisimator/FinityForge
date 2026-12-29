@@ -72,3 +72,9 @@ Named layouts use `finityforge.scenes.v1`, separate from the autosaved draft. Ca
 - Check `git diff --check` and the changed file list. Include generated site.js and the updated versioned references in index.html. Keep CNAME and third-party notices intact.
 - GitHub Pages serves main directly. When publishing is authorized, verify the deployed HTML points to the expected bundle and retest the published page. A rollback should revert source, assets and generated output together and pass the same checks.
 - Record physical fit separately. Browser and mesh checks cannot certify tolerances, material behavior or unsupported spans on a particular printer.
+
+## Analytics
+
+Leave the goatcounter-site meta content in index.html empty to disable collection and hide the prompt. After confirming ownership of the dashboard, enter just its subdomain code (the part before .goatcounter.com). Never add credentials. Rebuild and run npm run smoke. The analytics browser test serves the local build on a simulated production origin, intercepts every request and tests consent, reload and withdrawal without submitting data.
+
+Keep all event names in the analytics.js allowlist. Only send the fixed home path and predefined events via the [count endpoint](https://www.goatcounter.com/help/pixel). Never pass arbitrary strings or error details. Tile selections use tile- prefixes, with external textures grouped as ambientcg or imported. Library, scene, save, print, Ko-fi and error events count actions. Each stl-pieces-N event represents one download initiated with N pieces. Multiply N by total occurrences to estimate pieces. Each distinct bed orientation and sidedness counts once per exported plate. These counts cannot establish successful prints or completed file transfers.

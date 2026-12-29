@@ -111,3 +111,9 @@ Open [the local generator](http://127.0.0.1:8000/). The checked-in bundle runs w
 See [the maintainer guide](CONTRIBUTING.md) for module responsibilities, file formats, tests and releases. [AGENTS.md](AGENTS.md) gives coding assistants a short starting checklist. [The audit report](AUDIT.md) records the review scope, evidence and remaining risks.
 
 Three.js, Lucide, Inter, Clipper and Earcut licenses are included in this repository.
+
+## Optional usage analytics
+
+When configured on https://finityforge.eu, FinityForge asks before sending any analytics to [GoatCounter](https://www.goatcounter.com/help/privacy). Use the shield in the header to change your choice. The choice is stored in this browser. Offline builds and local previews never send analytics.
+
+Opting in shares visits, feature usage, built-in tile selections, export quantities, print orientations, generic error categories and Ko-fi clicks. GoatCounter receives the browser information and IP address used to estimate visits and country. Files, names, search terms, scene contents and saved configurations stay out of analytics.

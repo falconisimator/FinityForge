@@ -1,10 +1,11 @@
+import {track,startAnalytics} from './analytics.js'
 import {library} from './library.js'
 import {processingPanel} from './processing.js'
 import {saved,remember,limits,tileSettings} from './settings.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js'
 import {STLExporter} from 'three/examples/jsm/exporters/STLExporter.js'
-import {Printer,Download,Plus,Minus,Scan,Box,Library,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink} from 'lucide'
+import {Printer,Download,Plus,Minus,Scan,Box,Library,Grid2x2,ShieldCheck,FlipVertical2,RotateCcw,ChevronDown,ExternalLink} from 'lucide'
 import {maps,registerMap,forgetMap,floors as original} from './surfaces.js'
 import {pillars} from './structures.js'
 import {designMesh} from './model.js'
@@ -15,11 +16,12 @@ import {appearancePanel} from './appearance.js'
 
 const $=id=>document.getElementById(id)
 function icon(name){
- const data={Printer,Download,Plus,Minus,Scan,Box,Library,Grid2x2,FlipVertical2,RotateCcw,ChevronDown,ExternalLink}[name]
+ const data={Printer,Download,Plus,Minus,Scan,Box,Library,Grid2x2,ShieldCheck,FlipVertical2,RotateCcw,ChevronDown,ExternalLink}[name]
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+data.map(([tag,o])=>'<'+tag+' '+Object.entries(o).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'
 }
 document.querySelectorAll('i').forEach(el=>el.outerHTML=el.dataset.i==='Github'?'GitHub '+icon('ExternalLink'):icon(el.dataset.i))
 document.querySelectorAll('button[title]').forEach(el=>el.setAttribute('aria-label',el.title))
+startAnalytics()
 const floors={...original,...maps}
 const categories={'Floors':original,'ambientCG':maps,'Structures':{pillar:'Stone pillar',stalagmite:'Stalagmite',ladder:'Ladder',stairs:'Staircase'},'Foundation':{plate:'Baseplate'}}
 const names=Object.assign({},...Object.values(categories))
@@ -202,6 +204,7 @@ for(const button of document.querySelectorAll('[data-side]')){
  button.onclick=()=>setSingle(button.dataset.side==='0')
 }
 function chooseType(type){
+ track('tile',type)
  if(!print&&flipped&&Object.hasOwn(floors,type)){
   p.back=type
   syncFace()
@@ -272,6 +275,7 @@ function settings(){
    else p[key]+=Number(el.dataset.step)
    if(key==='style')syncFace()
    if(key==='back'){
+    track('tile',p.back)
     if(Object.hasOwn(maps,p.back))recordUse(p.back)
     syncFace()
    }
@@ -316,7 +320,7 @@ async function update(reset){
   present();resize()
   if(!renderer)$('notice').textContent='WebGL unavailable. STL downloads still work.'
   $('saveTile').disabled=$('save').disabled=false
- }catch(e){if(v!==version)return;console.error(e);$('notice').textContent='Could not load this model. Try resetting.'}
+ }catch(e){if(v!==version)return;track('error-model');console.error(e);$('notice').textContent='Could not load this model. Try resetting.'}
 }
 for(const [id,title] of Object.entries(orientations)){
  const btn=document.createElement('button')
@@ -335,7 +339,9 @@ const support=$('kofi').cloneNode(true)
 support.id='printSupport'
 support.lastChild.textContent='Support FinityForge on Ko-fi'
 $('printActions').append(support)
+for(const link of [support,$('kofi')])link.addEventListener('click',()=>track('kofi-click'))
 function enterPrint(){
+ track('print-open')
  oldView={span,scale:contact.scale.clone(),camera:camera.position.clone(),target:controls?.target.clone(),zoom:camera.zoom,size:$('size').textContent}
  document.body.classList.add('printing')
  $('editor').hidden=true
@@ -355,7 +361,7 @@ function leavePrint(){
  $('processing').hidden=true
  $('flip').hidden=!(p.type in floors)||p.single
  $('save').innerHTML=icon('Printer')+'Prepare Print'
- $('kofi').after($('save'))
+ $('privacy').after($('save'))
  $('notice').textContent=''
  $('size').textContent=oldView.size
  mesh.visible=true
@@ -396,7 +402,11 @@ $('save').onclick=()=>{
  const tag=p.type in floors?p.type+'-'+surface+'-'+p.width+'x'+p.depth+'-seed'+p.seed+(usesMaps()?'-scale'+p.scale:''):p.type==='plate'?'plate-'+p.width+'x'+p.depth+'-'+p.straight+'mm':(p.type==='pillar'?p.style+'-pillar':p.type)+'-'+p.rise
  const zTag=p.type in floors&&hasRelief()&&p.verticalScale!==1?'-z'+p.verticalScale:''
  link.download='FinityForge-'+tag+zTag+'-bed'+side+'.stl'
- link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ link.click()
+ track('download',1)
+ track('orientation',side)
+ if(p.type in floors)track(p.single?'single-sided':'double-sided')
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
 $('sides').setAttribute('aria-checked',String(saved.single!==true))
 textures.restore().finally(()=>{

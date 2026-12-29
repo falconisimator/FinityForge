@@ -17,6 +17,7 @@ try{
  await page.route('https://**',route=>new URL(route.request().url()).origin===new URL(url).origin?route.continue():route.abort())
  const ready=()=>page.waitForSelector('#save:enabled')
  await page.goto(url)
+ if(await page.isVisible('#analyticsChoice'))await page.click('#declineAnalytics')
  await ready()
  assert.equal(await page.locator('#topTextures button').count(),3)
  for(const type of ['plate','pillar','stairs','ladder','stalagmite','Rock030']){

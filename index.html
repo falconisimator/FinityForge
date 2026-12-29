@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="goatcounter-site" content="">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinityForge · Tile Generator</title>
-<link rel="stylesheet" href="style.css?v=58dc679041ab">
+<link rel="stylesheet" href="style.css?v=daf60a778a32">
 <link rel="icon" href="logo.svg">
 </head>
 <body>
@@ -23,6 +24,7 @@
    <path d="M9.5 16 5 11.6C2.5 9 6.5 5.2 9.5 8.5c3-3.3 7 .5 4.5 3.1Z" fill="#ff6855"/>
   </svg>Ko-fi
  </a>
+ <button id="privacy" title="Analytics preferences" aria-controls="analyticsChoice" aria-expanded="false" hidden><i data-i="ShieldCheck"></i></button>
  <button id="save" disabled><i data-i="Printer"></i>Prepare Print</button>
 </header>
 <nav>
@@ -238,5 +240,11 @@
   </div>
  </div>
 </div>
-<script src="site.js?v=636bbd51d62f" defer></script>
+<div id="analyticsChoice" role="region" aria-labelledby="analyticsLabel" hidden>
+ <b id="analyticsLabel">Optional usage analytics</b>
+ <p>Help improve FinityForge by sharing visits, feature use, tile types, print counts, errors and Ko-fi clicks with GoatCounter. Files and saved names stay private.</p>
+ <p>GoatCounter uses your IP address and browser information to estimate visits and country. Change your choice anytime using the shield in the header. <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer">Data details</a></p>
+ <div class="row"><button id="declineAnalytics">Decline</button><button id="allowAnalytics">Allow</button></div>
+</div>
+<script src="site.js?v=51416fa17e0b" defer></script>
 </body></html>

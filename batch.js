@@ -1,3 +1,4 @@
+import {track} from './analytics.js'
 import {arrange,measure,plateSTL,countPieces} from './plates.js'
 import {saved,remember} from './settings.js'
 import {orientations,bedFor} from './preview.js'
@@ -7,6 +8,7 @@ const $=id=>document.getElementById(id)
 const colors=['#b84b21','#147a69','#3866a5','#795386','#945e15','#456b34']
 const fields=['bedWidth','bedDepth','bedGap']
 export function prepareBatch(tiles,{board,name,selected}){
+ track(board?'scene-print':'batch-open')
  const dialog=$('batchDialog'),form=$('batchForm'),plan=$('platePlan')
  const rows=$('batchRows'),selector=$('plateIndex'),status=$('batchStatus')
  const counts=countPieces(board?.items||[])
@@ -101,7 +103,7 @@ export function prepareBatch(tiles,{board,name,selected}){
    selector.replaceChildren(...plates.map((p,i)=>new Option('Plate '+(i+1)+' of '+plates.length+' · '+p.length+(p.length===1?' piece':' pieces'),i)))
    form.hidden=true;plan.hidden=false
    draw()
-  }catch(err){status.textContent=err.message||'Unable to prepare plates.'}
+  }catch(err){track('error-batch');status.textContent=err.message||'Unable to prepare plates.'}
   finally{lock(false)}
  }
  selector.onchange=draw
@@ -118,9 +120,16 @@ export function prepareBatch(tiles,{board,name,selected}){
    link.href=URL.createObjectURL(new Blob([data],{type:'model/stl'}))
    link.download='FinityForge-plate-'+(selector.selectedIndex+1)+'-of-'+plates.length+'.stl'
    link.click()
+   const exported=plates[selector.selectedIndex]
+   track('download',exported.length)
+   for(const side of new Set(exported.map(p=>p.side)))track('orientation',side)
+   const designs=tiles.filter(t=>exported.some(p=>p.id===t.id)).map(t=>t.design)
+   for(const single of new Set(designs.filter(p=>Object.hasOwn(floors,p.type)||Object.hasOwn(maps,p.type)).map(p=>p.single))){
+    track(single?'single-sided':'double-sided')
+   }
    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
    status.textContent='Plate '+(selector.selectedIndex+1)+' prepared.'
-  }catch{status.textContent='Could not export. Try fewer copies or a smaller plate.'}
+  }catch{track('error-export');status.textContent='Could not export. Try fewer copies or a smaller plate.'}
   finally{lock(false)}
  }
  edit()
