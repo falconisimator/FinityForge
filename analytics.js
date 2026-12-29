@@ -50,14 +50,20 @@ async function publicCount(origin,path){
 }
 
 async function showCounter(id,total,singular,plural){
+ const label=document.getElementById(id)
+ const value=document.createElement('strong')
+ value.textContent='…'
+ label.replaceChildren(value,' '+plural)
+ label.hidden=false
  try{
   const n=await total
-  if(!Number.isSafeInteger(n))return
-  const label=document.getElementById(id)
-  label.textContent=n.toLocaleString('en-US')+' '+(n===1?singular:plural)
-  label.hidden=false
+  if(!Number.isSafeInteger(n))throw Error('Invalid total')
+  value.textContent=n.toLocaleString('en-US')
+  label.replaceChildren(value,' '+(n===1?singular:plural))
  }catch{
-  // Never publish partial totals or block the editor if a counter is unavailable.
+  value.textContent='—'
+  label.title='Count unavailable. The public GoatCounter request was blocked or failed.'
+  label.setAttribute('aria-label',plural+' unavailable')
  }
 }
 
