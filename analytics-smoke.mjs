@@ -9,7 +9,7 @@ const html=(await readFile('index.html','utf8')).replace(/name="goatcounter-site
 const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',args:['--host-resolver-rules=MAP *.goatcounter.com ~NOTFOUND','--enable-unsafe-swiftshader']})
 try{
  const page=await browser.newPage()
- const events=[],errors=[]
+ const events=[],errors=[],counters=[]
  page.setDefaultTimeout(10000)
  page.on('pageerror',err=>errors.push(err.message))
  await page.context().route('**/*',async route=>{
@@ -18,6 +18,10 @@ try{
   if(u.origin===root){
    if(u.pathname==='/')return route.fulfill({contentType:'text/html',body:html})
    if(['/logo.svg','/style.css','/site.js','/inter.woff2'].includes(u.pathname))return route.fulfill({path:u.pathname.slice(1)})
+  }
+  if(u.href==='https://fixture.goatcounter.com/counter/%2F.json?start=week'){
+   counters.push(request.headers())
+   return route.fulfill({headers:{'Access-Control-Allow-Origin':root},...(counters.length===1?{json:{count:'1,234'}}:{status:404,json:{count:'0'}})})
   }
   events.push({url:u,headers:request.headers()})
   await route.abort()
@@ -30,15 +34,21 @@ try{
  await page.waitForSelector('#save:enabled')
  assert.equal(await page.isVisible('#analyticsChoice'),false)
  assert.equal(events.length,0)
+ assert.equal(counters.length,0)
  await page.click('#privacy')
  await page.click('#allowAnalytics')
+ await page.waitForSelector('#weeklyViews')
+ assert.equal(await page.textContent('#weeklyViews'),'1,234 views / 7 days')
  await page.click('[data-type=flat]')
  await page.click('#myTiles')
  await page.click('#generator')
  await page.reload()
  await page.waitForSelector('#save:enabled')
+ await page.waitForSelector('#weeklyViews')
+ assert.equal(await page.textContent('#weeklyViews'),'0 views / 7 days')
  await page.click('#privacy')
  await page.click('#declineAnalytics')
+ assert.equal(await page.isVisible('#weeklyViews'),false)
  await page.click('[data-type=grass]')
  await page.reload()
  await page.waitForSelector('#save:enabled')
@@ -50,6 +60,11 @@ try{
   assert.ok(!url.href.includes('secret'))
   const event=url.searchParams.get('p')!=='/'
   assert.deepEqual([...url.searchParams.keys()],event?['p','rnd','e','ns']:['p','rnd'])
+ }
+ assert.equal(counters.length,2)
+ for(const headers of counters){
+  assert.equal(headers.cookie,undefined)
+  assert.equal(headers.referer,undefined)
  }
  assert.deepEqual(errors,[])
  console.log('PASS simulated production consent, withdrawal, reload, payload and blocked requests')

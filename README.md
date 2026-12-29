@@ -117,3 +117,5 @@ Three.js, Lucide, Inter, Clipper and Earcut licenses are included in this reposi
 When configured on https://finityforge.eu, FinityForge asks before sending any analytics to [GoatCounter](https://www.goatcounter.com/help/privacy). Use the shield in the header to change your choice. The choice is stored in this browser. Offline builds and local previews never send analytics.
 
 Opting in shares visits, feature usage, built-in tile selections, export quantities, print orientations, generic error categories and Ko-fi clicks. GoatCounter receives the browser information and IP address used to estimate visits and country. Files, names, search terms, scene contents and saved configurations stay out of analytics.
+
+After opt-in, the header shows the last seven days of recorded page views. This cached total excludes feature events and may lag by several hours. The counter stays hidden if GoatCounter is unavailable or the public visitor counter is disabled.

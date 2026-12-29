@@ -33,7 +33,29 @@ export function track(action,value){
 export function startAnalytics(){
  const code=document.querySelector('meta[name="goatcounter-site"]')?.content
  if(location.origin!=='https://finityforge.eu'||!code||!/^[a-z0-9][a-z0-9-]{0,62}$/.test(code))return
- const endpoint='https://'+code+'.goatcounter.com/count'
+ const origin='https://'+code+'.goatcounter.com'
+ const endpoint=origin+'/count'
+ const counter=document.getElementById('weeklyViews')
+ let pending
+ async function showViews(){
+  const controller=new AbortController()
+  pending=controller
+  try{
+   // Use only the home path. The site total may include feature events.
+   const response=await window.fetch(origin+'/counter/%2F.json?start=week',{
+    credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal
+   })
+   // GoatCounter returns a JSON zero with 404 until the first page view.
+   if(!response.ok&&response.status!==404)return
+   const {count}=await response.json()
+   if(!response.ok&&count!=='0')return
+   if(controller.signal.aborted||typeof count!=='string'||!/^\d{1,3}(?:[.,'’\s]?\d{3})*$/.test(count))return
+   counter.textContent=count+(count==='1'?' view':' views')+' / 7 days'
+   counter.hidden=false
+  }catch{
+   // A private or unavailable counter must never interrupt the generator.
+  }
+ }
  const key='finityforge.analytics.v1.'+code
  const settings=document.getElementById('privacy')
  const prompt=document.getElementById('analyticsChoice')
@@ -51,7 +73,13 @@ export function startAnalytics(){
   }catch{}
  }
  function apply(choice){
+  const wasAllowed=!!send
   send=choice==='allow'?request:undefined
+  if(send&&!wasAllowed)showViews()
+  if(!send){
+   pending?.abort()
+   counter.hidden=true
+  }
   label.textContent=send?'Usage analytics are on':'Optional usage analytics'
   prompt.hidden=choice==='allow'||choice==='decline'
   settings.setAttribute('aria-expanded',String(!prompt.hidden))
