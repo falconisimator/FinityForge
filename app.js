@@ -1,3 +1,4 @@
+import {clipGeometry,minWall} from './connectors.js'
 import {track,trackTiles,startAnalytics} from './analytics.js'
 import {library} from './library.js'
 import {processingPanel} from './processing.js'
@@ -242,6 +243,7 @@ function settings(){
  const section=(name,body)=>'<section><h3>'+name+'</h3>'+body+'</section>'
  const btn=(title,key,k,symbol,disabled)=>'<button aria-label="'+title+'" title="'+title+'" data-key="'+key+'" data-step="'+k+'" '+(disabled?'disabled':'')+'>'+icon(symbol)+'</button>'
  const ranges=limits(p.type)
+ if(p.connector==='clip')ranges.straight.min=minWall
  function step(label,key){
   const {min,max,step:k}=ranges[key]
   return '<div class="row">'+label+'<div class="step">'+btn('Decrease '+label,key,-k,'Minus',p[key]<=min)+p[key]+btn('Increase '+label,key,k,'Plus',p[key]>=max)+'</div></div>'
@@ -261,9 +263,16 @@ function settings(){
   if([p.type,p.single?'flat':p.back].some(t=>!['flat','squares'].includes(t)))body+=step('Seed','seed')
   if(hasRelief())body+='<p class="map-help">'+(usesMaps()?'XY scale changes feature size. Seed moves the crop. ':'')+'Vertical scale changes relief depth'+(p.single?'':' on both faces')+' up to 3 mm. Tile height stays at 7 mm.</p>'
   if(body)html+=section('Surface',body)
- }else if(plate)html+=section('Profile',step('Straight wall (mm)','straight'))
+ }else if(plate){
+  html+=section('Profile',step('Straight wall (mm)','straight')+pick('Grid edges','connector',{plain:'Plain',clip:'Clip slots'}))
+  if(p.connector==='clip')html+=section('Grid connectors',
+   '<p class="map-help">Align two slotted grids upside down. Press clips over both rails near each end of the seam. Use one for a single cell. Minimum straight wall '+minWall+' mm.</p>'+
+   '<button class="primary" id="clipSTL">'+icon('Download')+'Connector STL</button>'+
+   '<p class="map-help">Print the U flat as supplied. Test one joint before printing a set.</p>')
+ }
  else html+=section('Structure',(p.type==='pillar'?pick('Pillar style','style',pillars):'')+(p.type==='stalagmite'?step('Height (mm)','rise'):step('Rise (units)','rise')))
  $('settings').innerHTML=html
+ if($('clipSTL'))$('clipSTL').onclick=downloadClip
  for(const el of document.querySelectorAll('[data-key]')){
   if(el.tagName==='SELECT'){
    const key=el.dataset.key
@@ -273,6 +282,7 @@ function settings(){
    const key=el.dataset.key
    if(el.tagName==='SELECT')p[key]=el.value
    else p[key]+=Number(el.dataset.step)
+   if(key==='connector'&&p.connector==='clip')p.straight=Math.max(minWall,p.straight)
    if(key==='style')syncFace()
    if(key==='back'){
     track('tile',p.back)
@@ -286,6 +296,17 @@ function settings(){
   if(el.tagName==='SELECT')el.onchange=change
   else el.onclick=change
  }
+}
+function downloadClip(){
+ const mesh=new T.Mesh(clipGeometry())
+ const data=new STLExporter().parse(mesh,{binary:true})
+ mesh.geometry.dispose()
+ mesh.material.dispose()
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([data],{type:'model/stl'}))
+ link.download='FinityForge-grid-clip.stl'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
 }
 async function update(reset){
  const v=++version, floor=p.type in floors,plate=p.type==='plate'
@@ -399,7 +420,7 @@ $('save').onclick=()=>{
  const link=document.createElement('a')
  link.href=URL.createObjectURL(new Blob([data],{type:'model/stl'}))
  const surface=p.single?'single':p.back+'-double'
- const tag=p.type in floors?p.type+'-'+surface+'-'+p.width+'x'+p.depth+'-seed'+p.seed+(usesMaps()?'-scale'+p.scale:''):p.type==='plate'?'plate-'+p.width+'x'+p.depth+'-'+p.straight+'mm':(p.type==='pillar'?p.style+'-pillar':p.type)+'-'+p.rise
+ const tag=p.type in floors?p.type+'-'+surface+'-'+p.width+'x'+p.depth+'-seed'+p.seed+(usesMaps()?'-scale'+p.scale:''):p.type==='plate'?'plate-'+p.width+'x'+p.depth+'-'+p.straight+'mm'+(p.connector==='clip'?'-slots':''):(p.type==='pillar'?p.style+'-pillar':p.type)+'-'+p.rise
  const zTag=p.type in floors&&hasRelief()&&p.verticalScale!==1?'-z'+p.verticalScale:''
  link.download='FinityForge-'+tag+zTag+'-bed'+side+'.stl'
  link.click()

@@ -24,6 +24,15 @@ try{
   await page.click('[data-type="'+type+'"]')
   await ready()
   assert.equal(await page.isVisible('#paint'),type!=='plate')
+  if(type==='plate'){
+   await page.selectOption('[data-key=connector]','clip')
+   await ready()
+   const clip=page.waitForEvent('download')
+   await page.click('#clipSTL')
+   assert.equal((await clip).suggestedFilename(),'FinityForge-grid-clip.stl')
+   await page.selectOption('[data-key=connector]','plain')
+   await ready()
+  }
   if(type==='pillar'){
    await page.click('#paintToggle')
    await page.locator('#base').evaluate(el=>{el.value='#445511';el.dispatchEvent(new Event('input'))})

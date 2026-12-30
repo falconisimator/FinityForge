@@ -1,3 +1,4 @@
+import {minWall} from './connectors.js'
 // Keep only small design parameters, never meshes or preview buffers.
 const storageKey='finityforge.settings.v1'
 export let saved={}
@@ -28,6 +29,7 @@ export function tileSettings(type,{floors,pillars},stored={}){
   const v=stored?.[key]
   result[key]=Number.isFinite(v)&&v>=min&&v<=max&&Number.isInteger((v-min)/step)?v:initial
  }
+ if(type==='plate')result.connector=stored?.connector==='clip'&&result.straight>=minWall?'clip':'plain'
  const back=stored?.back,style=stored?.style
  result.back=typeof back==='string'&&Object.hasOwn(floors,back)?back:'flat'
  result.style=typeof style==='string'&&Object.hasOwn(pillars,style)?style:'pillar'

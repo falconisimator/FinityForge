@@ -1,8 +1,9 @@
+import {slottedEdge,minWall} from './connectors.js'
 import * as T from 'three'
 import {pitch,half,slope,face,bore,crest,seat,neck,tip} from './profile.js'
 import {maps,patch,continuousTop,relief,mix} from './surfaces.js'
 
-export function build({type,width,depth,back,seed,scale=1,verticalScale=1,straight,single=false,frontPixels}){
+export function build({type,width,depth,back,seed,scale=1,verticalScale=1,straight,connector,single=false,frontPixels}){
  const pos=[],rgb=[],idx=[]
  const faces=[],bevels=[],reverse={faces:[],bevels:[]}
  function point(x,y,z,c=1){
@@ -33,7 +34,17 @@ export function build({type,width,depth,back,seed,scale=1,verticalScale=1,straig
   if(plate){
    const h=straight+(crest-bore)*slope
    const bottom=ring(pitch/2,0),top=ring(pitch/2,h),lip=ring(crest,h),neck=ring(bore,straight),hole=ring(bore,0)
-   join(bottom,top,true);join(top,lip);join(lip,neck);join(neck,hole);join(hole,bottom)
+   join(top,lip);join(lip,neck)
+   for(let k=0;k<4;k++){
+    const l=(k+1)%4
+    if(outer[k]&&connector==='clip'&&straight>=minWall){
+     slottedEdge({point,quad,idx,x,y,k,bottom,top,hole,neck})
+    }else{
+     if(outer[k])quad(bottom[k],bottom[l],top[l],top[k])
+     quad(neck[k],neck[l],hole[l],hole[k])
+     quad(hole[k],hole[l],bottom[l],bottom[k])
+    }
+   }
    continue
   }
   const bounds=outer.map(o=>o?half:pitch/2)

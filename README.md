@@ -6,6 +6,12 @@ A browser-based generator for 3D printable tabletop terrain on a 25.4 mm grid. A
 
 Choose a floor in Tile generator and set its grid size. Use **Flip tile** to edit the reverse. Selecting a floor in the sidebar or texture browser changes the visible face. The Reverse face dropdown also works from the front. Drag to orbit and scroll to zoom. The preview and STL use the same mesh. Preview shading is not included in the STL.
 
+## Joining baseplates
+
+In **Baseplate → Grid edges**, select **Clip slots** for both grids. The straight wall must be at least 3.5 mm. Selecting slots raises shorter walls to that minimum. Match wall heights across grids. Download the connector with **Connector STL** and print the baseplate through **Prepare Print**, underside down (F2). Print the clip as supplied with the U lying flat. Each outer cell edge bridges 3.6 mm. Existing designs stay plain unless you enable slots.
+
+Turn both grids upside down and align the recesses. Press one U over both rails near each end of the joint, or one for a single-cell seam. Seat the crossbar flush or slightly recessed. Keep clip jaws clear of supports entering from below. Test the fit on a small pair first. These clips align tabletop grids and are not intended for lifting an assembly.
+
 ## My tiles and Scene builder
 
 Choose **Save to library** in Settings and give the configuration a unique name. The library stores the dimensions, surfaces, seed, scale, structural options, paint and filament appearance. Print preferences remain separate. Choose **Library** in the header to browse saved tiles. Select a configuration and choose **Open in generator** to edit or print it, or **Use in scene** to place it. Save edits under a new name to keep the original.
